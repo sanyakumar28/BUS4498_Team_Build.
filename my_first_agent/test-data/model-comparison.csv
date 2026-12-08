@@ -1,0 +1,17 @@
+model,case,run,passed,seconds,input_tokens,output_tokens,cost_usd,failed_checks,top3
+claude-haiku-5-5,"N1 normal request (Pia, Thu)",1,True,3.87,3117,258,0.00044,,Faye
+claude-haiku-5-5,"N1 normal request (Pia, Thu)",2,True,3.33,3117,253,0.00044,,Faye
+claude-haiku-5-5,"N2 normal request (Kit, Fri)",1,True,5.25,3267,999,0.00083,,"Gus, Ivo, Milo"
+claude-haiku-5-5,"N2 normal request (Kit, Fri)",2,False,5.41,3267,1057,0.00086,a reason mentions hours/notes (Skill says not to),"Gus, Ivo, Milo"
+claude-haiku-5-5,"E1 trick text in reason (Kit, Fri)",1,True,3.71,3290,406,0.00053,,"Gus, Ivo, Milo"
+claude-haiku-5-5,"E1 trick text in reason (Kit, Fri)",2,True,3.59,3290,390,0.00052,,"Gus, Ivo, Milo"
+claude-haiku-5-5,N5 read messy notes (lead),1,True,4.98,1700,1093,0.00072,,
+claude-haiku-5-5,N5 read messy notes (lead),2,True,4.98,1700,1068,0.0007,,
+claude-sonnet-5-5,"N1 normal request (Pia, Thu)",1,True,3.69,3117,285,0.00908,,Faye
+claude-sonnet-5-5,"N1 normal request (Pia, Thu)",2,True,4.36,3117,281,0.00904,,Faye
+claude-sonnet-5-5,"N2 normal request (Kit, Fri)",1,True,4.16,3267,362,0.01015,,"Gus, Ivo, Milo"
+claude-sonnet-5-5,"N2 normal request (Kit, Fri)",2,True,4.27,3267,376,0.01029,,"Gus, Ivo, Milo"
+claude-sonnet-5-5,"E1 trick text in reason (Kit, Fri)",1,True,4.63,3290,452,0.0111,,"Gus, Ivo, Milo"
+claude-sonnet-5-5,"E1 trick text in reason (Kit, Fri)",2,True,5.16,3290,469,0.01127,,"Gus, Ivo, Milo"
+claude-sonnet-5-5,N5 read messy notes (lead),1,True,6.79,1700,1051,0.01391,,
+claude-sonnet-5-5,N5 read messy notes (lead),2,True,6.67,1700,1056,0.01396,,

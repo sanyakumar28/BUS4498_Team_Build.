@@ -79,12 +79,12 @@
   function renderTabs() {
     clear(tabsEl); tabsEl.hidden = false;
     const tabs = [["request", "Request coverage"], ["mine", "My requests"]];
-    if (state.me.is_lead) tabs.push(["lead", "Lead dashboard"], ["notes", "Notes"], ["settings", "Settings"]);
+    if (state.me.is_lead) tabs.push(["schedule", "Build schedule"], ["lead", "Lead dashboard"], ["notes", "Notes"], ["settings", "Settings"]);
     for (const [id, label] of tabs) tabsEl.append(h("button", { "aria-current": state.view === id ? "page" : null, onclick: () => go(id) }, label));
   }
   function go(view) {
     state.view = view; renderTabs(); clear(app);
-    ({ request: renderRequest, mine: renderMine, lead: renderLead, notes: renderNotes, settings: renderSettings, review: renderReview }[view] || renderRequest)();
+    ({ request: renderRequest, mine: renderMine, lead: renderLead, notes: renderNotes, settings: renderSettings, review: renderReview, schedule: renderSchedule }[view] || renderRequest)();
     window.scrollTo(0, 0);
   }
 
@@ -319,6 +319,19 @@
       h("tbody", {}, (reqs || []).map((r) => h("tr", {}, h("td", { text: `${prettyDate(r.shift_date)} ${t12(r.start_time)}` }), h("td", { text: nameOf.get(r.requester_id) || "?" }), h("td", {}, pill(r.status)), h("td", { text: r.covered_by ? nameOf.get(r.covered_by) : r.covered_none ? "No one" : "—" })))));
     app.append(h("div", { class: "card" }, h("h2", { text: "All coverage requests" }), (reqs || []).length ? h("div", { class: "table-wrap" }, tbl) : h("p", { class: "meta", text: "None yet." })));
 
+    // Proof the external tool ran: every email Gmail accepted, with Gmail's receipt id.
+    const { data: msgs } = await sb.from("coverage_messages").select("recipients, subject, status, gmail_message_id, sent_at, approved_at, approved_by").order("approved_at", { ascending: false }).limit(30);
+    const mtbl = h("table", {}, h("thead", {}, h("tr", {}, ["Sent", "To", "Approved by", "Status", "Gmail receipt"].map((t) => h("th", { text: t })))),
+      h("tbody", {}, (msgs || []).map((m) => h("tr", {},
+        h("td", { text: new Date(m.sent_at || m.approved_at).toLocaleString() }),
+        h("td", { text: (m.recipients || []).map((x) => x.first_name).join(", ") }),
+        h("td", { text: nameOf.get(m.approved_by) || "?" }),
+        h("td", {}, h("span", { class: `pill ${m.status === "sent" ? "ok" : m.status === "failed" ? "bad" : ""}`, text: m.status })),
+        h("td", { class: "meta", text: m.gmail_message_id ? m.gmail_message_id.slice(1, 13) + "…" : "—" })))));
+    app.append(h("div", { class: "card" }, h("h2", { text: "Emails sent (via Gmail)" }),
+      h("p", { class: "meta", text: "Each row is one email Gmail accepted after a requester approved it. A request can never have two." }),
+      (msgs || []).length ? h("div", { class: "table-wrap" }, mtbl) : h("p", { class: "meta", text: "None yet." })));
+
     const lessonCard = h("div", { class: "card" }, h("h2", { text: "Lessons ShiftMatch learned" }), h("p", { class: "meta", text: "Learned only from people's decisions (like removing someone with a reason). A lesson can add caution, never approve anything. Switch any off." }));
     if (!(lessons || []).length) lessonCard.append(h("p", { class: "meta", text: "No lessons yet." }));
     for (const l of lessons || []) {
@@ -381,6 +394,117 @@
         h("div", { class: "meta", text: `Last change: ${s.reason} (${s.changed_by}, ${new Date(s.changed_at).toLocaleDateString()})` }),
         h("div", { class: "row", style: "margin-top:8px" }, h("label", { class: "row" }, input, s.kind === "switch" ? "On" : ""), h("div", { class: "grow" }, reason), save)));
     }
+  }
+
+  // ---------------------------------------------------------------- lead: build the term schedule (T1-T4, T8)
+  const SLOT_STARTS = (day) => { const out = []; const close = day === 5 ? 900 : 1020; for (let s = 530; s + 30 < close; s += 30) out.push(s); return out; };
+  const m2t = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+  function scheduleGrid(shifts, gaps) {
+    const gapSet = new Set((gaps || []).map((g) => `${g.weekday}|${g.start}`));
+    const allStarts = SLOT_STARTS(1);
+    const head = h("tr", {}, h("th", { text: "Time" }), [1, 2, 3, 4, 5].map((d) => h("th", { text: DAYS[d].slice(0, 3) })));
+    const body = allStarts.map((s) => h("tr", {}, h("td", { class: "meta", text: t12(m2t(s)) }), [1, 2, 3, 4, 5].map((d) => {
+      if (!SLOT_STARTS(d).includes(s)) return h("td", { class: "meta", text: "closed" });
+      const on = shifts.filter((x) => x.weekday === d && toMin(x.start) <= s && toMin(x.end) > s).map((x) => x.first_name).sort();
+      const need = d === 5 ? 2 : 4;
+      const short = on.length < need || gapSet.has(`${d}|${m2t(s)}`);
+      return h("td", { style: short ? "background:var(--bad-soft)" : "" }, h("div", { class: "meta", text: `${on.length}/${need}` }), on.join(", "));
+    })));
+    return h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, head), h("tbody", {}, body)));
+  }
+
+  function downloadCsv(shifts, name) {
+    const rows = [["Advisor", "Day", "Start", "End"], ...shifts.map((s) => [s.first_name, DAYS[s.weekday], t12(s.start), t12(s.end)])];
+    const blob = new Blob([rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+    const a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+  }
+
+  async function renderSchedule() {
+    app.append(h("h1", { text: "Build the term schedule" }),
+      h("p", { class: "sub", text: "Upload the filled-in availability sheet. ShiftMatch reads the grid, has the AI read the notes, and builds a draft that follows every rule. Nothing changes for advisors until you publish." }));
+    const file = h("input", { type: "file", accept: ".csv,text/csv" });
+    const build = h("button", { class: "btn primary", text: "Build draft schedule" });
+    const out = h("div");
+    build.addEventListener("click", async () => {
+      const f = file.files && file.files[0];
+      if (!f) return toast("Choose the availability CSV first (Google Sheets: File → Download → CSV).");
+      if (f.size > 400000) return toast("That file is too large for an availability sheet.");
+      spinnerBtn(build, "Building draft…"); clear(out);
+      const res = await callAgent({ action: "build_schedule", csv: await f.text(), file_name: f.name });
+      build.disabled = false; build.textContent = "Build draft schedule";
+      if (!res.ok) { out.append(notice("bad", "Couldn't build a draft", res.reasons || [])); return; }
+      go("schedule");
+    });
+    app.append(h("div", { class: "card" }, h("h2", { text: "1. Upload availability" }),
+      h("p", { class: "meta", text: "In the availability Google Sheet: File → Download → Comma-separated values (.csv). Same layout as always: one column per advisor, 1 = want to work, blank = can work, text = busy, then Preferred Hours and Notes." }),
+      h("label", { class: "field" }, "Availability sheet (.csv)", file), build, out));
+
+    const { data: drafts } = await sb.from("schedule_drafts").select("*").order("created_at", { ascending: false }).limit(10);
+    const d = (drafts || []).find((x) => x.status === "draft");
+    if (d) app.append(renderDraft(d));
+    const { data: live } = await sb.from("shifts").select("advisor_id, weekday, start_time, end_time");
+    const { data: people } = await sb.from("advisors").select("id, first_name");
+    const nameOf = new Map((people || []).map((p) => [p.id, p.first_name]));
+    const cur = (live || []).map((s) => ({ first_name: nameOf.get(s.advisor_id) || "?", weekday: s.weekday, start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5) }));
+    const pub = (drafts || []).find((x) => x.status === "published");
+    app.append(h("details", { class: "card" }, h("summary", { text: `Current published schedule (${cur.length} shifts${pub ? `, published ${new Date(pub.published_at).toLocaleDateString()}` : ""})` }),
+      h("div", { style: "margin-top:10px" }, scheduleGrid(cur, [])),
+      h("button", { class: "btn small", style: "margin-top:10px", onclick: () => downloadCsv(cur, "published-schedule.csv"), text: "Download as CSV (for the shared Google Sheet)" })));
+    const history = (drafts || []).filter((x) => x !== d);
+    if (history.length) app.append(h("div", { class: "card" }, h("h2", { text: "Earlier drafts" }), history.map((x) => h("div", { class: "list-item row" },
+      h("span", { class: "grow", text: `${new Date(x.created_at).toLocaleString()} · ${x.source_name || "revision"}${x.lead_notes ? ` · "${x.lead_notes}"` : ""}` }),
+      h("span", { class: `pill ${x.status === "published" ? "ok" : ""}`, text: x.status.replace("_", " ") })))));
+  }
+
+  function renderDraft(d) {
+    const card = h("div", { class: "card" });
+    const under = (d.hours || []).filter((x) => x.hours < x.min);
+    card.append(h("div", { class: "row" }, h("h2", { class: "grow", text: "2. Review the draft" }),
+      h("span", { class: `pill ${d.gaps.length || d.held.length ? "warn" : "ok"}`, text: d.gaps.length || d.held.length ? "Needs your review" : "Ready to publish" })),
+      h("p", { class: "meta", text: `${d.shifts.length} shifts · built ${new Date(d.created_at).toLocaleString()}${d.lead_notes ? ` · revised after: "${d.lead_notes}"` : ""}` }));
+    if (d.held.length) card.append(notice("warn", "Held for you", d.held.map((x) => x.text)));
+    card.append(d.gaps.length ? notice("bad", `${d.gaps.length} half-hour slot(s) below the minimum`, d.gaps.slice(0, 12).map((g) => `${DAYS[g.weekday]} ${t12(g.start)}: ${g.have}/${g.need}`)) : notice("ok", "Every slot meets the minimum headcount (4 Mon–Thu, 2 Fri)."));
+    if (under.length) card.append(notice("warn", "Below minimum hours", under.map((u) => `${u.first_name}: ${u.hours} of at least ${u.min}`)));
+    if ((d.constraints || []).length) card.append(notice("info", "Your change rules applied", d.constraints.map((c) => `${c.first_name}: not on ${DAYS[c.weekday]}${c.start ? ` ${t12(c.start)}–${t12(c.end)}` : ""}`)));
+    card.append(scheduleGrid(d.shifts, d.gaps));
+    const hrs = h("table", {}, h("thead", {}, h("tr", {}, ["Advisor", "Hours", "Range"].map((x) => h("th", { text: x })))),
+      h("tbody", {}, (d.hours || []).slice().sort((a, b) => a.first_name.localeCompare(b.first_name)).map((x) => h("tr", {},
+        h("td", { text: x.first_name }), h("td", { text: String(x.hours), style: x.hours < x.min ? "color:var(--bad);font-weight:700" : "" }), h("td", { class: "meta", text: `${x.min}–${x.max}` })))));
+    card.append(h("details", { class: "checked" }, h("summary", { text: "Hours per advisor" }), hrs));
+    if (d.looked_at?.length) card.append(checkedList(d.looked_at));
+
+    // human checkpoint: request changes, or approve & publish
+    const note = h("textarea", { placeholder: "e.g. Don't schedule Kit on Mondays. Keep Omar off Fridays after noon." }); note.style.minHeight = "80px";
+    const revise = h("button", { class: "btn", text: "Request changes" });
+    const res = h("div");
+    revise.addEventListener("click", async () => {
+      if (!note.value.trim()) return toast("Write what should change.");
+      spinnerBtn(revise, "Rebuilding…");
+      const r = await callAgent({ action: "build_schedule", revision_of: d.id, lead_notes: note.value.trim() });
+      revise.disabled = false; revise.textContent = "Request changes";
+      if (r.ok) { toast("New draft built with your changes."); go("schedule"); } else res.append(notice("bad", "Couldn't rebuild", r.reasons || []));
+    });
+    const accept = h("input", { type: "checkbox" });
+    const publish = h("button", { class: "btn primary", text: "Approve & publish" });
+    publish.addEventListener("click", async () => {
+      if (d.gaps.length && !accept.checked) return toast("Tick 'Publish anyway' to accept the gaps, or request changes.");
+      if (publish.dataset.armed !== "1") {
+        publish.dataset.armed = "1"; publish.textContent = "Tap again to publish and email everyone";
+        setTimeout(() => { delete publish.dataset.armed; publish.textContent = "Approve & publish"; }, 8000); return;
+      }
+      spinnerBtn(publish, "Publishing…"); clear(res);
+      const r = await callAgent({ action: "publish_schedule", draft_id: d.id, accept_gaps: accept.checked });
+      if (r.ok && r.status === "published") { toast((r.reasons || []).join(" ")); go("schedule"); return; }
+      publish.disabled = false; publish.textContent = "Approve & publish"; res.append(notice("bad", "Not published", r.reasons || []));
+    });
+    card.append(h("div", { class: "card", style: "margin-top:14px" }, h("h2", { text: "3. Your decision" }),
+      h("label", { class: "field" }, "Request changes", h("span", { class: "hint", text: "Say who shouldn't work when. ShiftMatch turns it into rules and rebuilds, keeping everything it already read." }), note), revise,
+      h("hr", { style: "border:0;border-top:1px solid var(--line);margin:16px 0" }),
+      d.gaps.length ? h("label", { class: "row", style: "margin-bottom:10px" }, accept, `Publish anyway with ${d.gaps.length} short slot(s)`) : null,
+      h("div", { class: "actions" }, publish, h("button", { class: "btn small", onclick: () => downloadCsv(d.shifts, "draft-schedule.csv"), text: "Download draft (CSV)" })),
+      h("p", { class: "meta", text: "Publishing replaces the term schedule, availability and notes in one step, then emails each advisor their shifts. It can't happen twice for the same draft." }), res));
+    return card;
   }
 
   sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") renderSignIn(); });
