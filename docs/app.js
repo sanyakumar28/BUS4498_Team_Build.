@@ -121,7 +121,7 @@
 
     const date = h("input", { type: "date", min: todayLA(), required: true });
     const pick = h("div", { class: "shift-pick" }, h("p", { class: "meta", text: "Choose a date to see your shifts that day." }));
-    const partial = h("input", { type: "time", step: 1800 });
+    const partial = h("input", { type: "time", step: 600 }); // 10-minute steps: shifts end at :20 and :50
     const reason = h("input", { type: "text", maxlength: 200, placeholder: "e.g. midterm review session (optional)" });
     const out = h("div");
     const btn = h("button", { class: "btn primary", type: "submit", text: "Find coverage" });
