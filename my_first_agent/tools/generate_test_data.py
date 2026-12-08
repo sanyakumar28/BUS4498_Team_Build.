@@ -15,6 +15,7 @@ The same seed always gives the same data, so test cases stay stable.
 
 import csv
 import json
+import random
 from datetime import datetime, timedelta
 from pathlib import Path
 
