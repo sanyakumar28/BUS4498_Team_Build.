@@ -215,7 +215,13 @@
       if (!recipients.length) { toast("Choose at least one coworker."); return; }
       if (!subject.value.trim() || !body.value.trim()) { toast("Subject and message can't be empty."); return; }
       const names = checks.filter((c) => c.cb.checked).map((c) => c.r.first_name).join(", ");
-      if (!confirm(`Send this email to ${names}? You'll be copied, and replies come to you.`)) return;
+      // Two-tap confirm inside the page (pop-up dialogs are unreliable on phones and in some browsers).
+      if (approve.dataset.armed !== names) {
+        approve.dataset.armed = names; approve.textContent = `Tap again to send to ${names}`;
+        clearTimeout(approve._t); approve._t = setTimeout(() => { delete approve.dataset.armed; approve.textContent = "Approve & send"; }, 8000);
+        return;
+      }
+      delete approve.dataset.armed; clearTimeout(approve._t);
       spinnerBtn(approve, "Sending…"); cancel.disabled = true; clear(out);
       const removed = checks.filter((c) => c.wasDrafted && !c.cb.checked && c.why.value.trim()).map((c) => ({ advisor_id: c.r.advisor_id, reason: c.why.value.trim() }));
       const res = await callAgent({ action: "approve", request_id: rv.request_id, recipients, subject: subject.value.trim(), body: body.value.trim(), removed });
@@ -225,7 +231,11 @@
       if (res.manual) out.append(h("div", { class: "notice info" }, h("strong", { text: "Send it yourself:" }), h("p", { text: `To: ${res.manual.to.join(", ")}` })));
     });
     cancel.addEventListener("click", async () => {
-      if (!confirm("Cancel this request? Nothing will be sent.")) return;
+      if (cancel.dataset.armed !== "1") {
+        cancel.dataset.armed = "1"; cancel.textContent = "Tap again to cancel (nothing is sent)";
+        setTimeout(() => { delete cancel.dataset.armed; cancel.textContent = "Cancel, send nothing"; }, 8000);
+        return;
+      }
       const res = await callAgent({ action: "cancel", request_id: rv.request_id });
       if (res.ok) { state.review = null; toast("Cancelled. Nothing was sent."); go("mine"); } else toast((res.reasons || []).join(" "));
     });
@@ -265,16 +275,25 @@
           item.append(h("div", { class: "row", style: "margin-top:8px" }, h("div", { class: "grow" }, sel), save));
         }
       }
-      item.append(h("div", { style: "margin-top:6px" }, h("button", { class: "btn small", onclick: () => reportProblem("coverage_request", r.id), text: "Report a problem" })));
+      const reportSlot = h("div", { style: "margin-top:6px" });
+      reportSlot.append(h("button", { class: "btn small", onclick: () => reportProblem("coverage_request", r.id, reportSlot), text: "Report a problem" }));
+      item.append(reportSlot);
       card.append(item);
     }
   }
 
-  async function reportProblem(type, id) {
-    const note = prompt("What went wrong? A lead will review it (blame-free).");
-    if (!note || !note.trim()) return;
-    const { error } = await sb.from("problem_reports").insert({ record_type: type, record_id: String(id), note: note.trim().slice(0, 2000) });
-    toast(error ? `Couldn't save: ${error.message}` : "Thanks, reported to the lead.");
+  function reportProblem(type, id, slot) {
+    clear(slot);
+    const note = h("input", { type: "text", maxlength: 2000, placeholder: "What went wrong? A lead will review it (blame-free)." });
+    const send = h("button", { class: "btn small primary", text: "Send report" });
+    send.addEventListener("click", async () => {
+      if (!note.value.trim()) return toast("Describe the problem first.");
+      send.disabled = true;
+      const { error } = await sb.from("problem_reports").insert({ record_type: type, record_id: String(id), note: note.value.trim().slice(0, 2000) });
+      clear(slot); slot.append(h("span", { class: "meta", text: error ? `Couldn't save: ${error.message}` : "Thanks, reported to the lead." }));
+    });
+    slot.append(h("div", { class: "row" }, h("div", { class: "grow" }, note), send));
+    note.focus();
   }
 
   // ---------------------------------------------------------------- lead pages
