@@ -70,9 +70,9 @@ The lead uses judgment and direct contact with advisors to resolve the case, the
 - **Tool name:** `send_exception_notice`
 - **Input:** Exception Case; Exception Evidence
 - **Output:** None to the workflow (an email to the lead that says a case is waiting, gives the case ID, the case summary and evidence, and a link to the resolution form in the ShiftMatch app, and the case is also logged in the Exceptions table)
-- **Implementation Route:** Web API calls (Brevo transactional email API) and a database write (Supabase, Exceptions table)
-- **Integration approach:** Direct integration (Brevo API called from the agent's Edge Function; the API key is kept in Supabase Secrets)
-- **Role in this task:** Emails the lead (`POST https://api.brevo.com/v3/smtp/email`, from the team's verified Cal Poly address, with `BREVO_API_KEY` from Supabase Secrets) that a case is waiting and adds it to the open-exceptions list. Each send is logged in the database with the case ID and recipient before sending, the returned messageId is stored, and an email already logged for that ID and recipient is never sent again. Success is HTTP 201 with a messageId. Retry only on HTTP 429 or 5xx, keeping the existing waits and retry counts. If it is uncertain whether an email went out, do not resend.
+- **Implementation Route:** Email sent through Gmail (SMTP on port 465, signed in with an app password) and a database write (Supabase, Exceptions table)
+- **Integration approach:** Direct integration (Gmail SMTP called from the agent's Edge Function; the Gmail address and app password are kept in Supabase Secrets)
+- **Role in this task:** Emails the lead (Gmail SMTP, from the team's ShiftMatch Gmail account, with `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` from Supabase Secrets) that a case is waiting and adds it to the open-exceptions list. Each send is logged in the database with the case ID and recipient before sending, the returned message ID is stored, and an email already logged for that ID and recipient is never sent again. Success is SMTP reply 250. Retry only when Gmail returns a temporary SMTP error (a 4xx reply) or the connection times out. If it is uncertain whether an email went out, do not resend.
 - **Task timeout:** Human response deadline of the shift start for coverage cases, and 48 hours for schedule cases
 - **Maximum retries:** Not applicable — manual task.
 - **Retry only when:** Not applicable

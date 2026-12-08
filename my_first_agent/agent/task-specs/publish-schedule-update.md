@@ -53,7 +53,7 @@ Each update is logged with its source ID, which is used to check that it was not
 - **Output name:** Schedule Notifications
 - **Contents and format:** Emails stating what changed. For a full schedule, one email to every active advisor announces that the schedule is published, with the link to the ShiftMatch app. For a swap or manual change, one email goes to the affected people (for a swap, the requester, the replacement, and the lead) with the shift details and the request or case ID.
 - **Next task or recipient:** Every active Peer Advisor for a full schedule, or the affected Peer Advisors and the OCOB Peer Advisor lead where relevant (the run ends successfully)
-- **Complete when:** Brevo returned HTTP 201 with a messageId for each email, and the sends are logged with the source ID.
+- **Complete when:** Gmail accepted each email (SMTP reply 250) and returned a message ID, and the sends are logged with the source ID.
 
 ## 4. Planned Tools
 
@@ -75,10 +75,10 @@ Each update is logged with its source ID, which is used to check that it was not
 - **Tool name:** `send_schedule_notifications`
 - **Input:** Updated Published Schedule
 - **Output:** Schedule Notifications
-- **Implementation Route:** Web API calls (Brevo transactional email API)
-- **Integration approach:** Direct integration (Brevo API called from the agent's Edge Function; the API key is kept in Supabase Secrets)
-- **Role in this task:** Sends the change emails through Brevo (`POST https://api.brevo.com/v3/smtp/email`, from the team's verified Cal Poly address, with `BREVO_API_KEY` from Supabase Secrets) after the publish succeeds. Each send is logged in the database with the source ID and recipient before sending, the returned messageId is stored, and an email already logged for that ID and recipient is never sent again. The emails carry shift details, names, the source ID, and a link to the app.
+- **Implementation Route:** Email sent through Gmail (SMTP on port 465, signed in with an app password)
+- **Integration approach:** Direct integration (Gmail SMTP called from the agent's Edge Function; the Gmail address and app password are kept in Supabase Secrets)
+- **Role in this task:** Sends the change emails through Gmail (Gmail SMTP, from the team's ShiftMatch Gmail account, with `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` from Supabase Secrets) after the publish succeeds. Each send is logged in the database with the source ID and recipient before sending, the returned message ID is stored, and an email already logged for that ID and recipient is never sent again. The emails carry shift details, names, the source ID, and a link to the app.
 - **Task timeout:** 3 minutes for the whole task, shared with Tool 1
 - **Maximum retries:** 1
-- **Retry only when:** Brevo returns HTTP 429 or 5xx. Wait 10 seconds before retrying, and retry only if no send is logged as sent for that source ID and recipient. If it is uncertain whether an email went out, do not resend.
+- **Retry only when:** Gmail returns a temporary SMTP error (a 4xx reply) or the connection times out. Wait 10 seconds before retrying, and retry only if no send is logged as sent for that source ID and recipient. If it is uncertain whether an email went out, do not resend.
 - **On timeout, exhausted retries, or an error that cannot be retried:** Record status "Notification incomplete" with the people who were not emailed, and send the case to T9: Resolve Scheduling Exception so the lead can notify them directly. The schedule change itself stays published.

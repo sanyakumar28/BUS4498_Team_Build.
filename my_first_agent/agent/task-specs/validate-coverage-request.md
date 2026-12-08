@@ -48,7 +48,7 @@ A request that passes moves to T6. A request that fails is returned to the reque
 - **Output name:** Request Return Notice
 - **Contents and format:** Email to the requester, with the request ID, the shift date and time, status "Returned", and the failed rule in plain language. The email carries no other advisor's details.
 - **Next task or recipient:** Requesting Peer Advisor, by email (the run then ends)
-- **Complete when:** Brevo returned HTTP 201 with a messageId, and the send is logged with the request ID.
+- **Complete when:** Gmail accepted the email (SMTP reply 250) and returned a message ID, and the send is logged with the request ID.
 
 ## 4. Planned Tools
 
@@ -83,10 +83,10 @@ A request that passes moves to T6. A request that fails is returned to the reque
 - **Tool name:** `send_request_return_notice`
 - **Input:** Coverage Request (when returned)
 - **Output:** Request Return Notice
-- **Implementation Route:** Web API calls (Brevo transactional email API)
-- **Integration approach:** Direct integration (Brevo API called from the agent's Edge Function; the API key is kept in Supabase Secrets)
-- **Role in this task:** Emails the requester the reason the request was returned, through Brevo (`POST https://api.brevo.com/v3/smtp/email`, from the team's verified Cal Poly address, with `BREVO_API_KEY` from Supabase Secrets).
+- **Implementation Route:** Email sent through Gmail (SMTP on port 465, signed in with an app password)
+- **Integration approach:** Direct integration (Gmail SMTP called from the agent's Edge Function; the Gmail address and app password are kept in Supabase Secrets)
+- **Role in this task:** Emails the requester the reason the request was returned, through Gmail (Gmail SMTP, from the team's ShiftMatch Gmail account, with `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` from Supabase Secrets).
 - **Task timeout:** 1 minute for the whole task, shared with the other tools
 - **Maximum retries:** 1
-- **Retry only when:** Brevo returns HTTP 429 or 5xx. Wait 10 seconds before retrying. The send is logged in the database with the request ID and recipient before sending, the returned messageId is stored, and an email already logged for that ID and recipient is never sent again. If it is uncertain whether the email went out, do not resend.
+- **Retry only when:** Gmail returns a temporary SMTP error (a 4xx reply) or the connection times out. Wait 10 seconds before retrying. The send is logged in the database with the request ID and recipient before sending, the returned message ID is stored, and an email already logged for that ID and recipient is never sent again. If it is uncertain whether the email went out, do not resend.
 - **On timeout, exhausted retries, or an error that cannot be retried:** Record status "Notice not sent" and send the case to T9: Resolve Scheduling Exception so the lead can tell the requester directly.

@@ -36,7 +36,7 @@ Once coverage is arranged, the Peer Advisor lead records the replacement in the 
 - **Output name:** Coverage Options Email
 - **Contents and format:** One email to the requester (their @calpoly.edu address) that lists the eligible advisors, the shift, and the request ID, with a link to the request in the ShiftMatch app.
 - **Next task or recipient:** The requester, who arranges coverage
-- **Complete when:** The send is logged in the Coverage Requests table with the request ID, and Brevo returned HTTP 201 with a messageId, which is stored.
+- **Complete when:** The send is logged in the Coverage Requests table with the request ID, and Gmail accepted the email (SMTP reply 250) and returned a message ID, which is stored.
 
 ### Output 2
 
@@ -59,12 +59,12 @@ Once coverage is arranged, the Peer Advisor lead records the replacement in the 
 - **Tool name:** `send_coverage_options`
 - **Input:** Replacement Candidate List
 - **Output:** Coverage Options Email
-- **Implementation Route:** Web API calls (Brevo transactional email API)
-- **Integration approach:** Direct integration (Brevo API called from the agent's Edge Function; the API key is kept in Supabase Secrets)
-- **Role in this task:** Logs the send with the request ID and recipient, then emails the requester the list of eligible advisors through Brevo (`POST https://api.brevo.com/v3/smtp/email`, from the team's verified Cal Poly address, with the key `BREVO_API_KEY` from Supabase Secrets). The email carries only names, the shift, the request ID, and a link; no one's availability details or hours limits. Success is HTTP 201 with a messageId, which is stored with the log.
+- **Implementation Route:** Email sent through Gmail (SMTP on port 465, signed in with an app password)
+- **Integration approach:** Direct integration (Gmail SMTP called from the agent's Edge Function; the Gmail address and app password are kept in Supabase Secrets)
+- **Role in this task:** Logs the send with the request ID and recipient, then emails the requester the list of eligible advisors through Gmail (Gmail SMTP, from the team's ShiftMatch Gmail account, with `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` from Supabase Secrets). The email carries only names, the shift, the request ID, and a link; no one's availability details or hours limits. Success is SMTP reply 250, which is stored with the log.
 - **Task timeout:** 2 minutes for sending
 - **Maximum retries:** 1
-- **Retry only when:** Brevo returns HTTP 429 or 5xx. Wait 10 seconds before retrying. An email already logged as sent for this request ID and recipient is never sent again; if it is uncertain whether the email went out, do not resend.
+- **Retry only when:** Gmail returns a temporary SMTP error (a 4xx reply) or the connection times out. Wait 10 seconds before retrying. An email already logged as sent for this request ID and recipient is never sent again; if it is uncertain whether the email went out, do not resend.
 - **On timeout, exhausted retries, or an error that cannot be retried:** Record status "No options shared" and send the case to T9: Resolve Scheduling Exception.
 
 ### Tool 2

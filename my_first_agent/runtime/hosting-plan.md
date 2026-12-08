@@ -33,7 +33,7 @@ Everything the agent writes lives in our Supabase tables: validated availability
 |---|---|---|---|---|---|
 | 1 | Google Sheets | Reads the availability submissions Peer Advisors fill in through the availability form | Reads from it | Confidential | A sign-in (OAuth) |
 | 2 | Google Sheets | Writes a read-only published copy of the lead-approved schedule, after it is published in Supabase | Writes to it | Confidential | A sign-in (OAuth) |
-| 3 | Brevo (email to Cal Poly Outlook inboxes) | Sends coverage option lists to requesters, returned-request notices, approval requests and exception notices to the lead, and schedule-change emails | Sends with it | Internal | An API key (in Supabase Secrets) |
+| 3 | Gmail (a team Gmail account, sending to Cal Poly Outlook inboxes) | Sends coverage option lists to requesters, returned-request notices, approval requests and exception notices to the lead, and schedule-change emails | Sends with it | Internal | An API key (in Supabase Secrets): the Gmail app password |
 
 ## Files people upload
 
