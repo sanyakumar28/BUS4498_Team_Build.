@@ -11,8 +11,8 @@
 
 This task makes approved changes official and tells the people they affect. It handles three kinds of input:
 
-- **Approved term schedule:** The task copies the whole approved draft to the Published Schedule table, refreshes the read-only copy in the shared schedule Google Sheet, and emails every active advisor.
-- **Confirmed coverage swap:** The task replaces the requester with the replacement on that one shift and emails the requester, the replacement, and the lead.
+- **Approved term schedule:** The task copies the whole approved draft to the Published Schedule table, refreshes the read-only copy in the shared schedule Google Sheet, and sends one email to every active Peer Advisor announcing that the schedule is published, with the link.
+- **Recorded coverage swap:** The task replaces the requester with the replacement the lead recorded on that one shift and emails the requester, the replacement, and the lead.
 - **Lead's manual assignment:** The task applies it the same way as a coverage swap.
 
 Each update is logged with its source ID, which is used to check that it was not already applied.
@@ -27,9 +27,9 @@ Each update is logged with its source ID, which is used to check that it was not
 
 ### Input 2
 
-- **Input name:** Confirmed Coverage Assignment
-- **Contents and format:** Request ID, the shift, the requester email, the replacement email, and the acceptance timestamp.
-- **Source:** T7: Confirm Replacement Acceptance
+- **Input name:** Recorded Coverage Assignment
+- **Contents and format:** Request ID, the shift, the requester email, the replacement email, and the time the lead recorded the replacement.
+- **Source:** T7: Share Coverage Options
 
 ### Input 3
 
@@ -51,16 +51,16 @@ Each update is logged with its source ID, which is used to check that it was not
 ### Output 2
 
 - **Output name:** Schedule Notifications
-- **Contents and format:** Emails stating what changed. For a full schedule, every active advisor receives the schedule link. For a swap or manual change, the requester, the replacement, and the lead receive the shift details and the request or case ID.
-- **Next task or recipient:** Affected Peer Advisors and the OCOB Peer Advisor lead (the run ends successfully)
-- **Complete when:** Every intended recipient has a logged message ID.
+- **Contents and format:** Emails stating what changed. For a full schedule, one email to every active advisor announces that the schedule is published, with the link to the ShiftMatch app. For a swap or manual change, one email goes to the affected people (for a swap, the requester, the replacement, and the lead) with the shift details and the request or case ID.
+- **Next task or recipient:** Every active Peer Advisor for a full schedule, or the affected Peer Advisors and the OCOB Peer Advisor lead where relevant (the run ends successfully)
+- **Complete when:** Brevo returned HTTP 201 with a messageId for each email, and the sends are logged with the source ID.
 
 ## 4. Planned Tools
 
 ### Tool 1
 
 - **Tool name:** `publish_schedule_update`
-- **Input:** Approval Decision, Confirmed Coverage Assignment, or Manual Assignment
+- **Input:** Approval Decision, Recorded Coverage Assignment, or Manual Assignment
 - **Output:** Updated Published Schedule
 - **Implementation Route:** Database write (Supabase, Published Schedule and Change Log tables), then a Google Sheets API call that refreshes the read-only published copy
 - **Integration approach:** Direct integration (Supabase database, plus the Google Sheets API with the Google sign-in kept in Supabase Secrets)
@@ -75,10 +75,10 @@ Each update is logged with its source ID, which is used to check that it was not
 - **Tool name:** `send_schedule_notifications`
 - **Input:** Updated Published Schedule
 - **Output:** Schedule Notifications
-- **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
-- **Role in this task:** Sends the change emails after the publish succeeds and logs a message ID for each recipient.
+- **Implementation Route:** Web API calls (Brevo transactional email API)
+- **Integration approach:** Direct integration (Brevo API called from the agent's Edge Function; the API key is kept in Supabase Secrets)
+- **Role in this task:** Sends the change emails through Brevo (`POST https://api.brevo.com/v3/smtp/email`, from the team's verified Cal Poly address, with `BREVO_API_KEY` from Supabase Secrets) after the publish succeeds. Each send is logged in the database with the source ID and recipient before sending, the returned messageId is stored, and an email already logged for that ID and recipient is never sent again. The emails carry shift details, names, the source ID, and a link to the app.
 - **Task timeout:** 3 minutes for the whole task, shared with Tool 1
 - **Maximum retries:** 1
-- **Retry only when:** A send returns no message ID. Wait 10 seconds before retrying, and retry only for recipients without a logged message ID. If it is uncertain whether an email was sent, do not resend.
-- **On timeout, exhausted retries, or an error that cannot be retried:** Record status "Notification incomplete" with the recipients who were missed, and send the case to T9: Resolve Scheduling Exception so the lead can notify them directly. The schedule change itself stays published.
+- **Retry only when:** Brevo returns HTTP 429 or 5xx. Wait 10 seconds before retrying, and retry only if no send is logged as sent for that source ID and recipient. If it is uncertain whether an email went out, do not resend.
+- **On timeout, exhausted retries, or an error that cannot be retried:** Record status "Notification incomplete" with the people who were not emailed, and send the case to T9: Resolve Scheduling Exception so the lead can notify them directly. The schedule change itself stays published.

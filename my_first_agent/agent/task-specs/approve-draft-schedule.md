@@ -49,14 +49,14 @@ This is a human-review task. The lead checks the draft schedule before anyone se
 
 - **Tool name:** `send_approval_request`
 - **Input:** Draft Schedule; Draft Evidence Summary
-- **Output:** None to the workflow (an email to the lead with the draft link, the evidence summary, and a link to the decision form)
-- **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
-- **Role in this task:** Hands the draft to the lead for review and sends one reminder 24 hours later if no decision has been recorded.
-- **Task timeout:** Human response deadline of 48 hours after the request email is sent
+- **Output:** None to the workflow (an email to the lead that says a draft is waiting for review, includes the draft summary and evidence summary, and links to the decision form in the ShiftMatch app)
+- **Implementation Route:** Web API calls (Brevo transactional email API)
+- **Integration approach:** Direct integration (Brevo API called from the agent's Edge Function; the API key is kept in Supabase Secrets)
+- **Role in this task:** Emails the lead (`POST https://api.brevo.com/v3/smtp/email`, from the team's verified Cal Poly address, with `BREVO_API_KEY` from Supabase Secrets) that the draft is ready for review, with the summary, the evidence, and the app link, and sends one reminder 24 hours later if no decision has been recorded. Each send is logged in the database with the draft ID and recipient before sending, the returned messageId is stored, and an email already logged for that ID and recipient is never sent again. Success is HTTP 201 with a messageId. Retry only on HTTP 429 or 5xx, keeping the existing waits and retry counts. If it is uncertain whether an email went out, do not resend.
+- **Task timeout:** Human response deadline of 48 hours after the approval request is sent
 - **Maximum retries:** Not applicable — manual task.
 - **Retry only when:** Not applicable
-- **On timeout, exhausted retries, or an error that cannot be retried:** If the email cannot be sent, or no decision arrives within 48 hours, record status "Approval overdue" and send the case to T9: Resolve Scheduling Exception, copying the Peer Advisor program supervisor. The draft is never treated as approved.
+- **On timeout, exhausted retries, or an error that cannot be retried:** If the email cannot be sent, or no decision arrives within 48 hours, record status "Approval overdue" and send the case to T9: Resolve Scheduling Exception, which also emails the Peer Advisor program supervisor (cc'd or in a separate email). The draft is never treated as approved.
 
 ### Tool 2
 

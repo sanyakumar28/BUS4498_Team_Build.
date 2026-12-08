@@ -14,16 +14,16 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | 2 | Turn free-text conflict notes into unavailable time blocks |
 | 3 | Build a draft schedule and save it once it passes every check |
 | 4 | Return an invalid coverage request to the requester with the reason |
-| 5 | Rank eligible replacements and email the coverage offer to the top three |
-| 6 | Publish a coverage swap once a replacement accepts, and email the requester, the replacement, and the lead |
+| 5 | Rank eligible replacements and email the top five to the requester |
+| 6 | Publish a coverage swap once the lead records the replacement, and email a confirmation to the requester, the replacement, and the lead |
 
 ## 2. May, with a limit
 
 | # | What | The limit | Kind | Who can change it |
 |---|---|---|---|---|
-| 1 | Publish coverage swaps on its own | On. Off: every accepted swap waits for the lead before it is published | A switch a reviewer can flip in the app | A signed-in reviewer, in the app, with a reason |
-| 2 | Offers per coverage request | 3 advisors at once | A number a reviewer can change in the app | A signed-in reviewer, in the app, with a reason |
-| 3 | Acceptance window | 30 minutes; then the case goes to the lead | A number a reviewer can change in the app | A signed-in reviewer, in the app, with a reason |
+| 1 | Email coverage options on its own | On. Off: each options email waits for the lead to approve it in the app before it is sent | A switch a reviewer can flip in the app | A signed-in reviewer, in the app, with a reason |
+| 2 | Advisors listed per coverage request | Up to 5, ranked by fewest hours that week | A number a reviewer can change in the app | A signed-in reviewer, in the app, with a reason |
+| 3 | Recording deadline | 24 hours before the shift starts; then the case goes to the lead | A number a reviewer can change in the app | A signed-in reviewer, in the app, with a reason |
 | 4 | Lead approval deadline | 48 hours; then the case goes to the lead with the program supervisor copied | A number a reviewer can change in the app | A signed-in reviewer, in the app, with a reason |
 | 5 | AI models | Claude Haiku 5.5; in test mode, Claude Sonnet 5.5 too, to compare | Fixed: only the builders change it | Only the builders, by changing the code |
 | 6 | Schedule run budget | 60 tool calls and 15 minutes per run | Fixed: only the builders change it | Only the builders, by changing the code |
@@ -35,7 +35,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | 1 | An advisor hasn’t submitted availability, or a conflict note can’t be read with confidence | Holds the schedule run for the lead, listing who and what is missing |
 | 2 | No schedule meets every headcount, hour limit, and meeting overlap | Holds the draft for the lead, with the unfilled shifts and failing groups |
 | 3 | No eligible replacement exists for a coverage request | Sends the case to the lead, with how many advisors each rule excluded |
-| 4 | No candidate accepts within 30 minutes | Sends the case to the lead, who can hand-pick a replacement |
+| 4 | No replacement is recorded by 24 hours before the shift | Sends the case to the lead, who can hand-pick a replacement |
 | 5 | A tool fails after its retries | Stops, logs the failure, and sends the case to the lead |
 | 6 | A conflict note or request tries to give the agent instructions | Holds it for the lead, flagged; nothing changes |
 
@@ -47,7 +47,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | 2 | Assign an advisor beyond their maximum weekly hours | Code |
 | 3 | Publish a term schedule without the lead’s approval | Code and a database rule |
 | 4 | Fill one coverage request with two replacements | A database rule |
-| 5 | Send the same offer or notice to an advisor twice | A database rule |
+| 5 | Send the same coverage options or notice to a person twice | A database rule |
 | 6 | Change the roster, an hour limit, or a switch | A database rule |
 | 7 | Act while it is paused | Code |
 
@@ -56,12 +56,13 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | Decision | Who | How |
 |---|---|---|
 | Every term schedule draft | The Peer Advisor lead | Approve or Request changes in the app; recorded with who and when |
+| Every coverage replacement | The Peer Advisor lead | Records the replacement the requester arranged, in the app; it must pass the eligibility rules, and it is recorded with who and when |
 | Every escalated case | The Peer Advisor lead | Corrected data, a manual assignment, or Stop in the exceptions queue; recorded with who and when |
 | A switch or a limit | The Peer Advisor lead | The settings page in the app, with a reason |
 
 ## The off switch
 
-The Peer Advisor lead or either builder can flip Paused in the app, with a reason. Paused, ShiftMatch sends no offers or emails, publishes nothing, and calls no AI.
+The Peer Advisor lead or either builder can flip Paused in the app, with a reason. Paused, ShiftMatch sends no emails, publishes nothing, and calls no AI.
 
 ## How mistakes are reported
 

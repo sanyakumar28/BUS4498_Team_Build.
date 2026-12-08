@@ -9,7 +9,7 @@
 
 ## 1. Task Description
 
-This task finds who can cover the requested shift so that offers can be sent quickly. It applies fixed rules. An eligible advisor must be:
+This task finds who can cover the requested shift so that the requester can find coverage quickly. It applies fixed rules. An eligible advisor must be:
 
 - Active.
 - Not the requester.
@@ -17,7 +17,7 @@ This task finds who can cover the requested shift so that offers can be sent qui
 - Not already assigned to an overlapping shift.
 - Still within their maximum weekly hours once the shift is added.
 
-Eligible advisors are ranked by the fewest assigned hours that week, with ties broken alphabetically. The top three become the offer list.
+Eligible advisors are ranked by the fewest assigned hours that week, with ties broken alphabetically. The top five are shared with the requester.
 
 ## 2. Inputs
 
@@ -46,8 +46,8 @@ Eligible advisors are ranked by the fewest assigned hours that week, with ties b
 ### Output 1
 
 - **Output name:** Replacement Candidate List
-- **Contents and format:** Ranked list of up to three advisors with name, email, and hours that week, plus the request ID and shift details.
-- **Next task or recipient:** T7: Confirm Replacement Acceptance
+- **Contents and format:** Ranked list of up to five advisors with name, email, and hours that week, plus the request ID and shift details.
+- **Next task or recipient:** T7: Share Coverage Options
 - **Complete when:** The list contains at least one advisor who meets every eligibility rule.
 
 ### Output 2
@@ -79,7 +79,7 @@ Eligible advisors are ranked by the fewest assigned hours that week, with ties b
 - **Output:** Replacement Candidate List; No Eligible Replacement Report
 - **Implementation Route:** Functions/scripts (code in the agent's Edge Function), plus a read-only database read of the Validated Availability table
 - **Integration approach:** Direct integration
-- **Role in this task:** Applies the eligibility rules, ranks the eligible advisors, and returns the top three or the no-replacement report. It changes no records.
+- **Role in this task:** Applies the eligibility rules, ranks the eligible advisors, and returns the top five or the no-replacement report. It changes no records.
 - **Task timeout:** 1 minute for the whole task, shared with Tool 1
 - **Maximum retries:** 1
 - **Retry only when:** The availability read returns HTTP 429 or 5xx. Wait 5 seconds before retrying. The tool is read-only.

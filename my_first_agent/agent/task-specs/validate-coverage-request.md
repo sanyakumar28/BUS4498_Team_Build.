@@ -16,7 +16,7 @@ This task starts a coverage run. It confirms that a coverage request is real bef
 - The shift has not started.
 - No other open request exists for the same requester and shift.
 
-A request that passes moves to T6. A request that fails is returned to the requester with the reason.
+A request that passes moves to T6. A request that fails is returned to the requester with the reason, in an email to the requester.
 
 ## 2. Inputs
 
@@ -46,9 +46,9 @@ A request that passes moves to T6. A request that fails is returned to the reque
 ### Output 2
 
 - **Output name:** Request Return Notice
-- **Contents and format:** Email to the requester with the request ID, status "Returned", and the failed rule in plain language.
-- **Next task or recipient:** Requesting Peer Advisor (the run then ends)
-- **Complete when:** The email is sent and logged with the request ID.
+- **Contents and format:** Email to the requester, with the request ID, the shift date and time, status "Returned", and the failed rule in plain language. The email carries no other advisor's details.
+- **Next task or recipient:** Requesting Peer Advisor, by email (the run then ends)
+- **Complete when:** Brevo returned HTTP 201 with a messageId, and the send is logged with the request ID.
 
 ## 4. Planned Tools
 
@@ -83,10 +83,10 @@ A request that passes moves to T6. A request that fails is returned to the reque
 - **Tool name:** `send_request_return_notice`
 - **Input:** Coverage Request (when returned)
 - **Output:** Request Return Notice
-- **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
-- **Role in this task:** Emails the requester the reason the request was returned.
+- **Implementation Route:** Web API calls (Brevo transactional email API)
+- **Integration approach:** Direct integration (Brevo API called from the agent's Edge Function; the API key is kept in Supabase Secrets)
+- **Role in this task:** Emails the requester the reason the request was returned, through Brevo (`POST https://api.brevo.com/v3/smtp/email`, from the team's verified Cal Poly address, with `BREVO_API_KEY` from Supabase Secrets).
 - **Task timeout:** 1 minute for the whole task, shared with the other tools
 - **Maximum retries:** 1
-- **Retry only when:** The send call fails with no message ID. Wait 10 seconds before retrying. Every email carries the request ID, and the log is checked before resending to avoid duplicates. If it is uncertain whether the email was sent, do not resend.
+- **Retry only when:** Brevo returns HTTP 429 or 5xx. Wait 10 seconds before retrying. The send is logged in the database with the request ID and recipient before sending, the returned messageId is stored, and an email already logged for that ID and recipient is never sent again. If it is uncertain whether the email went out, do not resend.
 - **On timeout, exhausted retries, or an error that cannot be retried:** Record status "Notice not sent" and send the case to T9: Resolve Scheduling Exception so the lead can tell the requester directly.

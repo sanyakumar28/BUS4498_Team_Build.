@@ -14,7 +14,7 @@ This is the human-review task for every case that ShiftMatch cannot finish on it
 - Missing or unreadable availability
 - No feasible schedule
 - No eligible replacement
-- No acceptance within the window
+- Coverage not recorded in time (no replacement recorded by 24 hours before the shift starts)
 - An overdue approval
 - A tool failure
 
@@ -35,7 +35,7 @@ The lead uses judgment and direct contact with advisors to resolve the case, the
 ### Input 2
 
 - **Input name:** Exception Evidence
-- **Contents and format:** The supporting report from the escalating task, such as the Validation Report, the unfilled shifts and failing groups from T3, the No Eligible Replacement Report, the No Acceptance Report, or an error message.
+- **Contents and format:** The supporting report from the escalating task, such as the Validation Report, the unfilled shifts and failing groups from T3, the No Eligible Replacement Report, the Coverage Not Recorded Report, or an error message.
 - **Source:** The escalating task (T1–T8)
 
 - **If a required input is missing or invalid:** If the evidence is missing, the lead still receives the case. The lead looks at the source task's run log in the ShiftMatch Supabase database before deciding.
@@ -69,14 +69,14 @@ The lead uses judgment and direct contact with advisors to resolve the case, the
 
 - **Tool name:** `send_exception_notice`
 - **Input:** Exception Case; Exception Evidence
-- **Output:** None to the workflow (an email to the lead with the case summary, the evidence, and a link to the resolution form; the case is also logged in the Exceptions table)
-- **Implementation Route:** Web API calls (Gmail API) and a database write (Supabase, Exceptions table)
-- **Integration approach:** Direct integration (Gmail API with the Google sign-in kept in Supabase Secrets; Supabase database)
-- **Role in this task:** Hands the case to the lead and adds it to the open-exceptions list.
-- **Task timeout:** Human response deadline of 30 minutes after the notice for coverage cases, and 48 hours for schedule cases
+- **Output:** None to the workflow (an email to the lead that says a case is waiting, gives the case ID, the case summary and evidence, and a link to the resolution form in the ShiftMatch app, and the case is also logged in the Exceptions table)
+- **Implementation Route:** Web API calls (Brevo transactional email API) and a database write (Supabase, Exceptions table)
+- **Integration approach:** Direct integration (Brevo API called from the agent's Edge Function; the API key is kept in Supabase Secrets)
+- **Role in this task:** Emails the lead (`POST https://api.brevo.com/v3/smtp/email`, from the team's verified Cal Poly address, with `BREVO_API_KEY` from Supabase Secrets) that a case is waiting and adds it to the open-exceptions list. Each send is logged in the database with the case ID and recipient before sending, the returned messageId is stored, and an email already logged for that ID and recipient is never sent again. Success is HTTP 201 with a messageId. Retry only on HTTP 429 or 5xx, keeping the existing waits and retry counts. If it is uncertain whether an email went out, do not resend.
+- **Task timeout:** Human response deadline of the shift start for coverage cases, and 48 hours for schedule cases
 - **Maximum retries:** Not applicable — manual task.
 - **Retry only when:** Not applicable
-- **On timeout, exhausted retries, or an error that cannot be retried:** If the notice cannot be sent or the deadline passes, mark the case "Overdue" in the Exceptions table and email the Peer Advisor program supervisor. The original request stays unresolved and is not marked complete.
+- **On timeout, exhausted retries, or an error that cannot be retried:** If the notice cannot be sent or the deadline passes, mark the case "Overdue" in the Exceptions table and email the Peer Advisor program supervisor (cc'd or in a separate email). The original request stays unresolved and is not marked complete.
 
 ### Tool 2
 

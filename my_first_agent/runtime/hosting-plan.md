@@ -21,11 +21,11 @@ Use the tasks in our task specifications: `my_first_agent/agent/workflow-of-task
 
 ## Who can see or change what
 
-Each Peer Advisor sees the published schedule, their own availability submission, and their own coverage requests and offers. They can change only their own availability (before the deadline) and accept or decline offers sent to them. Only the Peer Advisor lead sees every submission, every draft, and the exceptions queue, and only the lead approves a term schedule, enters a manual fix, or changes the roster, shift requirements, or the agent’s switches.
+Each Peer Advisor sees the published schedule, their own availability submission, and their own coverage requests in the app, and the emails sent to them. They can change only their own availability (before the deadline) and submit coverage requests for their own shifts. Only the Peer Advisor lead sees every submission, every draft, and the exceptions queue, and only the lead approves a term schedule, enters a manual fix, or changes the roster, shift requirements, or the agent’s switches.
 
 ## Where the agent's records live
 
-Everything the agent writes lives in our Supabase tables: validated availability, draft schedules, the published schedule, coverage requests and offers, approvals, exceptions, the change log, lessons, and settings. The advisor roster and shift requirements are also Supabase tables that the Peer Advisor lead keeps current in the app. Supabase is the source of truth, so the database rules in our permissions plan (one replacement per request, no duplicate offers or notices) can block a second copy. Google Sheets is used only for what people fill in (availability) and for a published copy of the schedule.
+Everything the agent writes lives in our Supabase tables: validated availability, draft schedules, the published schedule, coverage requests and recorded replacements, the emails sent, approvals, exceptions, the change log, lessons, and settings. The advisor roster and shift requirements are also Supabase tables that the Peer Advisor lead keeps current in the app. Supabase is the source of truth, so the database rules in our permissions plan (one replacement per request, no duplicate offers or notices) can block a second copy. Google Sheets is used only for what people fill in (availability) and for a published copy of the schedule.
 
 ## External tools and applications
 
@@ -33,7 +33,7 @@ Everything the agent writes lives in our Supabase tables: validated availability
 |---|---|---|---|---|---|
 | 1 | Google Sheets | Reads the availability submissions Peer Advisors fill in through the availability form | Reads from it | Confidential | A sign-in (OAuth) |
 | 2 | Google Sheets | Writes a read-only published copy of the lead-approved schedule, after it is published in Supabase | Writes to it | Confidential | A sign-in (OAuth) |
-| 3 | Gmail | Sends coverage offers, returned-request notices, approval requests, exception notices, and schedule-change emails to Peer Advisors and the lead | Sends with it | Internal | A sign-in (OAuth) |
+| 3 | Brevo (email to Cal Poly Outlook inboxes) | Sends coverage option lists to requesters, returned-request notices, approval requests and exception notices to the lead, and schedule-change emails | Sends with it | Internal | An API key (in Supabase Secrets) |
 
 ## Files people upload
 
