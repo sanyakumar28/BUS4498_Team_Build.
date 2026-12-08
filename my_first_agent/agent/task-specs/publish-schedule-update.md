@@ -68,8 +68,8 @@ Each update is logged with its source ID, which is used to check that it was not
 - **Tool name:** `send_schedule_notifications`
 - **Input:** Updated Published Schedule
 - **Output:** Schedule Notifications
-- **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
+- **Implementation Route:** Email sent through Gmail (SMTP on port 465, signed in with an app password)
+- **Integration approach:** Direct integration (Gmail SMTP called from the agent's Edge Function; the Gmail address and app password are kept in Supabase Secrets as GMAIL_ADDRESS and GMAIL_APP_PASSWORD)
 - **Role in this task:** Sends the change emails after the publish succeeds and logs a message ID for each recipient.
 - **Task timeout:** 3 minutes for the whole task, shared with Tool 1
 - **Maximum retries:** 1

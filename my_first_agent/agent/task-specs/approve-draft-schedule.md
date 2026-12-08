@@ -50,8 +50,8 @@ This is a human-review task. The lead checks the draft schedule before anyone se
 - **Tool name:** `send_approval_request`
 - **Input:** Draft Schedule; Draft Evidence Summary
 - **Output:** None to the workflow (an email to the lead with the draft link, the evidence summary, and a link to the decision form)
-- **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
+- **Implementation Route:** Email sent through Gmail (SMTP on port 465, signed in with an app password)
+- **Integration approach:** Direct integration (Gmail SMTP called from the agent's Edge Function; the Gmail address and app password are kept in Supabase Secrets as GMAIL_ADDRESS and GMAIL_APP_PASSWORD)
 - **Role in this task:** Hands the draft to the lead for review and sends one reminder 24 hours later if no decision has been recorded.
 - **Task timeout:** Human response deadline of 48 hours after the request email is sent
 - **Maximum retries:** Not applicable — manual task.

@@ -64,8 +64,8 @@ Later, the requester can mark who covered the shift (or "no one"). That record i
 - **Tool name:** `send_coverage_message`
 - **Input:** Coverage Recommendations; Requester Decision
 - **Output:** Coverage Message
-- **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
+- **Implementation Route:** Email sent through Gmail (SMTP on port 465, signed in with an app password)
+- **Integration approach:** Direct integration (Gmail SMTP called from the agent's Edge Function; the Gmail address and app password are kept in Supabase Secrets as GMAIL_ADDRESS and GMAIL_APP_PASSWORD)
 - **Role in this task:** Sends the approved email only after the requester clicks Approve. A unique rule on the request ID allows only one message per request.
 - **Task timeout:** 1 minute
 - **Maximum retries:** 1

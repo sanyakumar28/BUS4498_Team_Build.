@@ -33,7 +33,7 @@ Everything the agent writes lives in our Supabase tables: validated availability
 |---|---|---|---|---|---|
 | 1 | Google Sheets | Reads the availability submissions Peer Advisors fill in through the availability form | Reads from it | Confidential | A sign-in (OAuth) |
 | 2 | Google Sheets | Writes a read-only published copy of the lead-approved schedule, after it is published in Supabase | Writes to it | Confidential | A sign-in (OAuth) |
-| 3 | Gmail (a ShiftMatch Gmail account) | Sends the coverage email to the coworkers a requester approved, copying the requester; sends approval requests, exception notices, and schedule-change emails to Peer Advisors and the lead, at their Cal Poly email addresses | Sends with it | Internal | A sign-in (OAuth) |
+| 3 | Gmail (a ShiftMatch Gmail account) | Sends the coverage email to the coworkers a requester approved, copying the requester; sends approval requests, exception notices, and schedule-change emails to Peer Advisors and the lead, at their Cal Poly email addresses | Sends with it | Internal | An app password for the ShiftMatch Gmail account (in Supabase Secrets) |
 
 ## Files people upload
 

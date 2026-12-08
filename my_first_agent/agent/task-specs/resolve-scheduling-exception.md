@@ -70,8 +70,8 @@ The lead uses judgment and direct contact with advisors to resolve the case, the
 - **Tool name:** `send_exception_notice`
 - **Input:** Exception Case; Exception Evidence
 - **Output:** None to the workflow (an email to the lead with the case summary, the evidence, and a link to the resolution form; the case is also logged in the Exceptions table)
-- **Implementation Route:** Web API calls (Gmail API) and a database write (Supabase, Exceptions table)
-- **Integration approach:** Direct integration (Gmail API with the Google sign-in kept in Supabase Secrets; Supabase database)
+- **Implementation Route:** Email sent through Gmail (SMTP on port 465, signed in with an app password) and a database write (Supabase, Exceptions table)
+- **Integration approach:** Direct integration (Gmail SMTP called from the agent's Edge Function, with GMAIL_ADDRESS and GMAIL_APP_PASSWORD in Supabase Secrets; Supabase database)
 - **Role in this task:** Hands the case to the lead and adds it to the open-exceptions list.
 - **Task timeout:** Human response deadline of 48 hours after the notice
 - **Maximum retries:** Not applicable — manual task.
