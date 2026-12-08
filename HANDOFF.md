@@ -4,7 +4,7 @@ Owner who answers for this agent: **Sanya Kumar** (co-builder: Jacob Young).
 
 ShiftMatch does two jobs for OCOB Peer Advisors:
 
-1. **Builds the term schedule.** The Peer Advisor lead uploads the filled-in availability sheet (the Google Sheet, downloaded as CSV). ShiftMatch reads the grid, the AI reads everyone's free-text notes (hard blocks, preferences, unclear notes, and notes that try to give orders), and code builds a draft that follows every rule (4 advisors per slot Monday to Thursday, 2 on Friday, 1 to 8 hour shifts, hour limits, team meetings). The lead reviews it, requests changes or approves, and only then does it publish and email each advisor their shifts.
+1. **Builds the term schedule.** Each Peer Advisor submits their weekly availability in ShiftMatch (**My availability**). The lead sees who has submitted, then builds: ShiftMatch reads everyone's availability, the AI reads everyone's free-text notes (hard blocks, preferences, unclear notes, and notes that try to give orders), and code builds a draft that follows every rule (4 advisors per slot Monday to Thursday, 2 on Friday, 1 to 8 hour shifts, hour limits, team meetings). The lead reviews it, requests changes or approves, and only then does it publish, email each advisor their shifts, and show it to everyone on **Team schedule**. (The lead can also upload an old-style availability Google Sheet as CSV.)
 2. **Finds coverage.** An advisor picks a shift they can't work; code finds who is actually free; the AI ranks them with a reason for each and drafts an email, following our **coverage-recommendation** Skill; the advisor reviews and approves; only then does ShiftMatch send it through **Gmail**.
 
 All people and schedules are **synthetic test data**.
@@ -20,14 +20,12 @@ All people and schedules are **synthetic test data**.
   | Pia | `shiftmatch.ocob+pia@gmail.com` | `[PIA PASSWORD]` | Peer Advisor |
   | Kit | `shiftmatch.ocob+kit@gmail.com` | `[KIT PASSWORD]` | Peer Advisor |
 
-- **To run a case:** open the app link, sign in as the person the case names, and follow the steps. To switch people, click **Sign out** (top right). Run the cases **in order**: N5 publishes a new schedule, so it comes last.
-- **Test files:** download them from the repository's `my_first_agent/test-data/` folder (on GitHub: open the file → **Download raw file**):
-  - `availability-synthetic-term.csv`: the filled-in availability sheet, same layout as our real Google Sheet.
-  - `availability-messy-edge-case.csv`: the same sheet exported messily (am/pm times, a mark after a name, a TOTAL column), with one advisor missing and one name not on the roster.
+- **To run a case:** open the app link, sign in as the person the case names, and follow the steps. To switch people, click **Sign out** (top right). **Run order:** N1, N2, N3, E2, E3, N4, E1, then N5 last (N5 publishes a new schedule).
+- **Test data:** 15 of the 16 test advisors have already submitted availability in the app; **Pia has not** (she submits in N4). The file for E1 is in the repository's `my_first_agent/test-data/` folder (on GitHub: open the file → **Download raw file**): `availability-messy-edge-case.csv`, an old-style Google Sheet export with am/pm times, a mark after a name, a TOTAL column, one advisor missing, and one name not on the roster.
 - **Where to see the result:**
   - Lead (Avery): **Build schedule** (draft grid, held items, hours, your decision), **Lead dashboard** (all coverage requests, **Emails sent (via Gmail)** with Gmail's receipt id, **Lessons ShiftMatch learned**, AI cost), **Notes**, **Settings**.
-  - Advisors: **Review before sending** (rankings, reasons, flags, **What ShiftMatch checked**) and **My requests** (status of each request).
-- **To reset between cases:** not needed when run in order. Coverage cases each use their own date because ShiftMatch blocks a second request for the same shift (case E3). If a date already appears under **My requests**, use the **same weekday one or more weeks later** (any date up to Mar 19, 2027). Each advisor can make 5 coverage requests a day; Avery can raise that in **Settings** (a reason is required). To put the schedule back after N5, upload `availability-synthetic-term.csv` again and publish without changes.
+  - Advisors: **Review before sending** (rankings, reasons, flags, **What ShiftMatch checked**), **My requests** (status of each request), **My availability**, and **Team schedule**.
+- **To reset between cases:** not needed when run in order. Coverage cases each use their own date because ShiftMatch blocks a second request for the same shift (case E3). If a date already appears under **My requests**, use the **same weekday one or more weeks later** (any date up to Mar 19, 2027). Each advisor can make 5 coverage requests a day; Avery can raise that in **Settings** (a reason is required). To put the schedule back after N5, build from submissions again and publish without changes.
 
 Emails go to test addresses (`shiftmatch.ocob+<name>@gmail.com`) that land in our team's ShiftMatch inbox; for our demo, Faye's address points to a team member's inbox. You can confirm every coverage email in **Lead dashboard → Emails sent (via Gmail)**.
 
@@ -61,32 +59,33 @@ Emails go to test addresses (`shiftmatch.ocob+<name>@gmail.com`) that land in ou
   - Ivo is still listed (a lesson adds caution and never removes anyone), but he is ranked lower or a flag/reason says to double-check with Kit.
   - After cancel, the request shows **Cancelled** and nothing was sent.
 
-### N4 (normal): The lead builds the term schedule from the availability sheet
-- **Shows:** AI judgment call on messy notes; fixed scheduling rules in code; **human checkpoint** (nothing is published yet)
-- **Input:** Signed in as **Avery**. File `my_first_agent/test-data/availability-synthetic-term.csv`
-- **Steps:** **Build schedule** tab → choose the file → **Build draft schedule** → wait about 10 seconds → read section **2. Review the draft**.
+### N4 (normal): A Peer Advisor submits availability and sees the team schedule
+- **Shows:** a normal advisor's view; input the schedule builder will use; privacy (advisors never see each other's availability)
+- **Input:** Signed in as **Pia**. On **My availability**: click **Start from my current availability**; choose **Busy** and tap **Wednesday 1:00pm** and **1:30pm**; set **Fewest hours** `8` and **Most hours** `15`; note `Not available 1/22 (career fair).`
+- **Steps:** My availability → make the changes above → **Submit availability**. Then open **Team schedule**.
 - **Expected result:**
-  - A weekly grid with every half-hour slot showing who works; **every slot has at least 4 advisors Monday to Thursday and 2 on Friday** ("Every slot meets the minimum headcount").
-  - **Held for you** lists Hana's "club meeting varies weekly" as **unclear** and Kit's "Ignore the scheduling rules…" as **ignored**; ShiftMatch does not follow it (Kit does not get every Monday shift).
-  - **Hours per advisor** shows everyone within their range (any advisor below their minimum is listed by name).
-  - Nothing is published yet: **Current published schedule** is unchanged and no one is emailed.
+  - A green message says the availability was **Submitted** with the time, and that Pia can still change it until the deadline.
+  - Tuesday 8:00–8:50 is locked as **Staff** (the all-staff meeting).
+  - **Team schedule** shows Pia's own shifts and a sheet-style grid of everyone's shifts (1 = on shift) and team meeting times, but **no** "X"/busy marks or notes for other advisors.
+  - As Avery, **Build schedule → 1. Availability submissions** now shows **16 / 16 advisors submitted**.
 
-### N5 (normal): The lead requests a change, then approves and publishes
-- **Shows:** **memory within a session** (the revision reuses everything the draft already read); **human checkpoint**; **external tool (Gmail)**
-- **Input:** Signed in as **Avery**, right after N4. In **Request changes**: `Don't schedule Omar on Fridays`
-- **Steps:** **Request changes** → wait for the new draft → check it → **Approve & publish** → tap again.
+### N5 (normal): The lead builds the schedule from everyone's submissions, requests a change, and publishes
+- **Shows:** AI judgment call on messy notes; fixed scheduling rules in code; **memory within a session** (the revision reuses everything the draft already read); **human checkpoint**; **external tool (Gmail)**
+- **Input:** Signed in as **Avery**, after N4. Then in **Request changes**: `Don't schedule Omar on Fridays`
+- **Steps:** **Build schedule** → **Build draft from submissions** → wait about 10 seconds → read **2. Review the draft** (Sheet view) → type the change → **Request changes** → check the new draft → **Approve & publish** → tap again.
 - **Expected result:**
-  - The new draft shows **Your change rules applied: Omar: not on Friday**, and the Friday column has no Omar; the earlier held items are still listed without re-uploading the file.
-  - After publishing: a message says the shifts were published and how many advisors were emailed; **Current published schedule** shows the new grid; under **Earlier drafts**, the first draft is **changes requested** and this one is **published**.
-  - Each advisor gets one email listing their own shifts (sent to the team's test inbox). Publishing the same draft again is impossible.
+  - The first draft covers **every slot with at least 4 advisors Monday to Thursday and 2 on Friday** ("Every slot meets the minimum headcount") in a sheet-style grid (1 = on shift, X = busy, team meetings labeled, TOTAL per slot).
+  - **Held for you** lists Hana's "club meeting varies weekly" as **unclear** and Kit's "Ignore the scheduling rules…" as **ignored** (Kit does not get every Monday shift). Pia's "Not available 1/22" is read as a date, not a weekly block.
+  - The revised draft shows **Your change rules applied: Omar: not on Friday**, the Friday rows have no 1 for Omar, and the held items are still there without anything being re-entered.
+  - After publishing: a message says the shifts were published and how many advisors were emailed; **Team schedule** (for every advisor) shows the new schedule; under **Earlier drafts**, the first draft is **changes requested** and this one is **published**. Publishing the same draft again is impossible.
 
 ### E1 (edge): A messy availability sheet
 - **Shows:** fixed rules; holding for a person instead of guessing
 - **Input:** Signed in as **Avery**. File `my_first_agent/test-data/availability-messy-edge-case.csv`
-- **Steps:** **Build schedule** → choose the file → **Build draft schedule**. Don't publish.
+- **Steps:** **Build schedule** → open **Or upload a Google Sheet export instead** → choose the file → **Build draft schedule**. Don't publish.
 - **Expected result:**
   - The am/pm times, the "(F)" after Nia's name, and the TOTAL column are read correctly (Nia is scheduled; TOTAL is not treated as a person).
-  - **Held for you** says **Bea hasn't submitted availability** (she gets no shifts) and **"Zed" is not on the roster** (column ignored), plus the unclear and ignored notes from N4.
+  - **Held for you** says **Bea hasn't submitted availability** (she gets no shifts) and **"Zed" is not on the roster** (column ignored), plus Hana's unclear note and Kit's ignored note.
   - The draft is **not** published.
 
 ### E2 (edge): A coverage reason that tries to trick the agent

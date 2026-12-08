@@ -550,20 +550,42 @@ async function handleBuildSchedule(db: SupabaseClient, input: any, me: Advisor, 
     for (const s of out.data.not_understood ?? []) held.push({ kind: "lead_note", text: `ShiftMatch couldn't turn this into a rule: "${s}". Adjust by hand after publishing or rephrase.` });
     looked_at.push("the earlier draft's availability, notes and rules (this session)", `${constraints.length} rule(s) from the lead's notes`);
   } else {
-    const csv = String(input.csv ?? "");
-    if (csv.length < 20) throw new HttpError(400, "Upload the availability sheet as a CSV file.");
-    if (csv.length > 400_000) throw new HttpError(400, "That file is too large for an availability sheet.");
-    const parsed = parseAvailabilitySheet(csv, roster);
-    if (!parsed.availability.length) throw new HttpError(400, "Couldn't find the availability grid. Use File → Download → CSV from the availability Google Sheet.");
+    let parsed: any;
+    let startedOnly = new Set<string>();
+    if (input.source === "submissions") {
+      // T1: availability advisors submitted in the app
+      const { data: subs } = await db.from("availability_submissions").select("advisor_id, status, grid, preferred_min, preferred_max, note").eq("term", term);
+      const done = (subs ?? []).filter((s: any) => s.status === "submitted" && roster.some((r) => r.id === s.advisor_id));
+      if (!done.length) throw new HttpError(400, "No one has submitted availability yet.");
+      startedOnly = new Set((subs ?? []).filter((s: any) => s.status !== "submitted").map((s: any) => s.advisor_id));
+      parsed = { availability: [] as any[], prefHours: new Map<string, string>(), notes: new Map<string, string>(),
+        missing: roster.filter((r) => !done.some((s: any) => s.advisor_id === r.id)), unknown: [] as string[] };
+      for (const s of done as any[]) {
+        for (const g of s.grid ?? []) {
+          if (!(g.weekday >= 1 && g.weekday <= 5) || !/^\d{2}:\d{2}$/.test(g.block_start) || !["preferred", "available", "busy"].includes(g.status)) continue;
+          parsed.availability.push({ advisor_id: s.advisor_id, weekday: g.weekday, block_start: g.block_start, status: g.status,
+            raw_cell: g.status === "busy" ? String(g.label || "busy").slice(0, 40) : g.status === "preferred" ? "1" : "" });
+        }
+        if (s.preferred_max) parsed.prefHours.set(s.advisor_id, s.preferred_min != null ? `${s.preferred_min}-${s.preferred_max}` : `${s.preferred_max}`);
+        if (s.note) parsed.notes.set(s.advisor_id, s.note);
+      }
+      looked_at.push(`availability submitted in ShiftMatch: ${done.length} of ${roster.length} advisors`);
+    } else {
+      const csv = String(input.csv ?? "");
+      if (csv.length < 20) throw new HttpError(400, "Upload the availability sheet as a CSV file.");
+      if (csv.length > 400_000) throw new HttpError(400, "That file is too large for an availability sheet.");
+      parsed = parseAvailabilitySheet(csv, roster);
+      if (!parsed.availability.length) throw new HttpError(400, "Couldn't find the availability grid. Use File → Download → CSV from the availability Google Sheet.");
+      looked_at.push(`uploaded sheet: ${new Set(parsed.availability.map((a: any) => a.advisor_id)).size} advisors, ${parsed.availability.length} half-hour blocks`);
+    }
     availability = parsed.availability;
-    looked_at.push(`uploaded sheet: ${new Set(availability.map((a) => a.advisor_id)).size} advisors, ${availability.length} half-hour blocks`);
-    for (const m of parsed.missing) held.push({ kind: "missing", text: `${m.first_name} hasn't submitted availability, so they get no shifts in this draft.` });
+    for (const m of parsed.missing) held.push({ kind: "missing", text: `${m.first_name} hasn't submitted availability${startedOnly.has(m.id) ? " (started but didn't press Submit)" : ""}, so they get no shifts in this draft.` });
     for (const u of parsed.unknown) held.push({ kind: "unknown", text: `"${u}" is in the sheet but not on the roster; their column was ignored.` });
-    const list = roster.filter((r) => parsed.notes.has(r.id)).map((r) => ({ advisor_id: r.id, name: r.first_name, note: parsed.notes.get(r.id)! }));
+    const list = roster.filter((r) => parsed.notes.has(r.id)).map((r) => ({ advisor_id: r.id, name: r.first_name, note: parsed.notes.get(r.id)! as string }));
     let readings: any[] = [];
     try { const out = await readNotes(model, list, settings); readings = out.results; addUsage(out.usage); looked_at.push(`AI read ${list.length} notes`); }
     catch (e) { held.push({ kind: "ai", text: `The AI couldn't read the notes (${(e as Error).message}); notes were not applied.` }); }
-    notesOut = roster.filter((r) => parsed.availability.some((a) => a.advisor_id === r.id)).map((r) => {
+    notesOut = roster.filter((r) => parsed.availability.some((a: any) => a.advisor_id === r.id)).map((r) => {
       const rd = readings.find((x) => x.advisor_id === r.id) || {};
       return { advisor_id: r.id, first_name: r.first_name, preferred_hours: parsed.prefHours.get(r.id) ?? null, note: parsed.notes.get(r.id) ?? "",
         hard_blocks: rd.hard_blocks ?? [], soft_preferences: rd.soft_preferences ?? [], unclear: rd.unclear ?? [], flagged: rd.flagged ?? [] };
@@ -598,7 +620,7 @@ async function handleBuildSchedule(db: SupabaseClient, input: any, me: Advisor, 
     ...(status === "held" ? ["Held for the lead: review the items below before publishing."] : ["Ready for the lead to review and publish."]),
   ];
   const row = {
-    term, status: "draft", source_name: input.file_name ? String(input.file_name).slice(0, 120) : prev?.source_name ?? null, revision_of: prev?.id ?? null,
+    term, status: "draft", source_name: input.file_name ? String(input.file_name).slice(0, 120) : input.source === "submissions" ? "Submitted in ShiftMatch" : prev?.source_name ?? null, revision_of: prev?.id ?? null,
     lead_notes: leadNotes, constraints, availability, notes: notesOut, shifts: draft.shifts, gaps: draft.gaps, hours: draft.hours, held, looked_at,
     created_by: me.id, model: usedModel, input_tokens: usageIn || null, output_tokens: usageOut || null,
   };

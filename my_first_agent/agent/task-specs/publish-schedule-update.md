@@ -11,7 +11,7 @@
 
 This task makes approved term-schedule changes official and tells the people they affect. The term schedule stays the same all term; coverage requests never change it (the requester is responsible for their own coverage). It handles two kinds of input:
 
-- **Approved term schedule:** The task copies the whole approved draft to the Published Schedule table, refreshes the read-only copy in the shared schedule Google Sheet, and emails every active advisor.
+- **Approved term schedule:** The task copies the whole approved draft to the Published Schedule table, and emails every active advisor their own shifts. Everyone can then see it on the Team schedule page, and the lead can download it in the Google Sheet layout.
 - **Lead's manual assignment:** A change the lead makes while resolving a schedule exception. The task applies it to the affected shifts and emails the advisors it affects.
 
 Each update is logged with its source ID, which is used to check that it was not already applied.
@@ -55,8 +55,8 @@ Each update is logged with its source ID, which is used to check that it was not
 - **Tool name:** `publish_schedule_update`
 - **Input:** Approval Decision or Manual Assignment
 - **Output:** Updated Published Schedule
-- **Implementation Route:** Database write (Supabase, Published Schedule and Change Log tables), then a Google Sheets API call that refreshes the read-only published copy
-- **Integration approach:** Direct integration (Supabase database, plus the Google Sheets API with the Google sign-in kept in Supabase Secrets)
+- **Implementation Route:** Database write (Supabase, Published Schedule and Change Log tables, in one transaction)
+- **Integration approach:** Direct integration (Supabase database, called from the agent's Edge Function)
 - **Role in this task:** Applies the change to the Published Schedule table and adds a change-log row.
 - **Task timeout:** 3 minutes for the whole task
 - **Maximum retries:** 1

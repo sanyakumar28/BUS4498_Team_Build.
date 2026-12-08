@@ -9,7 +9,7 @@
 
 ## 1. Task Description
 
-This task starts a schedule run. It collects every Peer Advisor availability submission for the term and the current advisor roster so that T2 can check completeness and interpret the data. Retrieval follows a fixed rule. The task reads all response rows in the availability spreadsheet whose term matches the schedule request, plus every active advisor on the roster. It returns them unchanged and does not interpret or edit them.
+This task starts a schedule run. It collects every Peer Advisor availability submission for the term and the current advisor roster so that T2 can check completeness and interpret the data. Retrieval follows a fixed rule. Peer Advisors submit their availability in ShiftMatch (the **My availability** page). The task reads every submitted availability for the term, plus every active advisor on the roster. As a backup, the lead can instead upload the availability Google Sheet exported as CSV, in the same layout. It returns them unchanged and does not interpret or edit them.
 
 ## 2. Inputs
 
@@ -21,9 +21,9 @@ This task starts a schedule run. It collects every Peer Advisor availability sub
 
 ### Input 2
 
-- **Input name:** Availability Submissions Sheet
-- **Contents and format:** One shared availability grid per term, with one column per advisor (the advisor's name is the column header), one row per 30-minute block from 8:00 a.m. to 5:00 p.m. (Friday to 3:00 p.m.), Monday to Friday, then a Preferred Hours row and a free-text Notes row. Each cell is `1` (wants to work), blank (can work, not preferred), or text such as a course code or "work" (busy). See `context/scheduling-rules.md`.
-- **Source:** Availability Submissions Sheet (Google Sheet filled by the Peer Advisor availability form)
+- **Input name:** Availability Submissions
+- **Contents and format:** One submission per advisor per term, made in ShiftMatch: a weekly grid of 30-minute blocks (8:00 a.m. to 5:00 p.m., Friday to 3:00 p.m.), each marked want to work, can work, or busy; a preferred hours range; and a free-text note. Only submissions marked Submitted are read; advisors who haven't submitted are listed for the lead. Backup format (CSV upload): one shared availability grid per term, with one column per advisor (the advisor's name is the column header), one row per 30-minute block from 8:00 a.m. to 5:00 p.m. (Friday to 3:00 p.m.), Monday to Friday, then a Preferred Hours row and a free-text Notes row. Each cell is `1` (wants to work), blank (can work, not preferred), or text such as a course code or "work" (busy). See `context/scheduling-rules.md`.
+- **Source:** Availability Submissions table in the ShiftMatch Supabase database (written by each advisor on the My availability page), or a CSV the lead uploads
 
 ### Input 3
 
@@ -31,7 +31,7 @@ This task starts a schedule run. It collects every Peer Advisor availability sub
 - **Contents and format:** Database table with one row per Peer Advisor: name, email, status (active or inactive), maximum weekly hours, and team-meeting group.
 - **Source:** Roster table in the ShiftMatch Supabase database (kept current by the Peer Advisor lead in the app)
 
-- **If a required input is missing or invalid:** If the term is missing from the Schedule Request, the sheet or roster cannot be opened, or no submissions exist for the term, the task records status "Retrieval failed" with the reason and sends the case to T9: Resolve Scheduling Exception.
+- **If a required input is missing or invalid:** If the term is missing from the Schedule Request, the roster cannot be read, or no submissions exist for the term, the task records status "Retrieval failed" with the reason and sends the case to T9: Resolve Scheduling Exception.
 
 ## 3. Outputs
 
@@ -54,11 +54,11 @@ This task starts a schedule run. It collects every Peer Advisor availability sub
 ### Tool 1
 
 - **Tool name:** `retrieve_availability_submissions`
-- **Input:** Schedule Request; Availability Submissions Sheet
+- **Input:** Schedule Request; Availability Submissions
 - **Output:** Raw Availability Data
 - **Implementation Route:** Database read (Supabase, read-only)
-- **Integration approach:** Direct integration (Google Sheets API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
-- **Role in this task:** Reads all rows for the requested term and returns them as a table with the retrieval timestamp and row count. It does not change the sheet.
+- **Integration approach:** Direct integration (Supabase database, called from the agent's Edge Function); for the CSV backup, the file is sent from the lead's browser
+- **Role in this task:** Reads every submitted availability for the term and returns it as a table with the retrieval timestamp and count. It does not change any submission.
 - **Task timeout:** 2 minutes
 - **Maximum retries:** 2
 - **Retry only when:** The API returns a rate-limit or temporary server error (HTTP 429 or 5xx). Wait 10 seconds before each retry. The tool only reads data, so retries cannot create duplicates.

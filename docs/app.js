@@ -78,13 +78,13 @@
 
   function renderTabs() {
     clear(tabsEl); tabsEl.hidden = false;
-    const tabs = [["request", "Request coverage"], ["mine", "My requests"]];
+    const tabs = [["request", "Request coverage"], ["mine", "My requests"], ["availability", "My availability"], ["team", "Team schedule"]];
     if (state.me.is_lead) tabs.push(["schedule", "Build schedule"], ["lead", "Lead dashboard"], ["notes", "Notes"], ["settings", "Settings"]);
     for (const [id, label] of tabs) tabsEl.append(h("button", { "aria-current": state.view === id ? "page" : null, onclick: () => go(id) }, label));
   }
   function go(view) {
     state.view = view; renderTabs(); clear(app);
-    ({ request: renderRequest, mine: renderMine, lead: renderLead, notes: renderNotes, settings: renderSettings, review: renderReview, schedule: renderSchedule }[view] || renderRequest)();
+    ({ request: renderRequest, mine: renderMine, lead: renderLead, notes: renderNotes, settings: renderSettings, review: renderReview, schedule: renderSchedule, availability: renderAvailability, team: renderTeam }[view] || renderRequest)();
     window.scrollTo(0, 0);
   }
 
@@ -380,12 +380,14 @@
     const { data } = await sb.from("settings").select("*").order("key");
     for (const s of data || []) {
       if (["current_term", "term_start", "term_end"].includes(s.key)) continue;
-      const input = s.kind === "switch" ? h("input", { type: "checkbox", checked: s.value === true }) : h("input", { type: "number", min: 1, value: s.value });
+      const input = s.kind === "switch" ? h("input", { type: "checkbox", checked: s.value === true })
+        : s.kind === "date" ? h("input", { type: "date", value: s.value }) : h("input", { type: "number", min: 1, value: s.value });
       const reason = h("input", { type: "text", placeholder: "Reason for the change (required)" });
       const save = h("button", { class: "btn small primary", text: "Save" });
       save.addEventListener("click", async () => {
         if (reason.value.trim().length < 3) return toast("Please give a reason.");
-        const value = s.kind === "switch" ? input.checked : Number(input.value);
+        const value = s.kind === "switch" ? input.checked : s.kind === "date" ? input.value : Number(input.value);
+        if (s.kind === "date" && !value) return toast("Pick a date.");
         const { error } = await sb.from("settings").update({ value, reason: reason.value.trim(), changed_by: state.me.first_name, changed_at: new Date().toISOString() }).eq("key", s.key);
         toast(error ? `Not saved: ${error.message}` : "Saved. ShiftMatch uses it on the next run."); if (!error) go("settings");
       });
@@ -501,6 +503,28 @@
   async function renderSchedule() {
     app.append(h("h1", { text: "Build the term schedule" }),
       h("p", { class: "sub", text: "Upload the filled-in availability sheet. ShiftMatch reads the grid, has the AI read the notes, and builds a draft that follows every rule. Nothing changes for advisors until you publish." }));
+    const settingsNow = await getSettingsMap();
+    const [{ data: subs }, { data: rosterAll }] = await Promise.all([
+      sb.from("availability_submissions").select("advisor_id, status, submitted_at").eq("term", settingsNow.current_term),
+      sb.from("advisors").select("id, first_name").eq("active", true).order("first_name"),
+    ]);
+    const doneIds = new Set((subs || []).filter((s) => s.status === "submitted").map((s) => s.advisor_id));
+    const startedIds = new Set((subs || []).filter((s) => s.status !== "submitted").map((s) => s.advisor_id));
+    const missingPeople = (rosterAll || []).filter((p) => !doneIds.has(p.id));
+    const buildSubs = h("button", { class: "btn primary", text: "Build draft from submissions" });
+    const outSubs = h("div");
+    buildSubs.addEventListener("click", async () => {
+      spinnerBtn(buildSubs, "Building draft…"); clear(outSubs);
+      const res = await callAgent({ action: "build_schedule", source: "submissions" });
+      buildSubs.disabled = false; buildSubs.textContent = "Build draft from submissions";
+      if (!res.ok) { outSubs.append(notice("bad", "Couldn't build a draft", res.reasons || [])); return; }
+      go("schedule");
+    });
+    app.append(h("div", { class: "card" }, h("h2", { text: "1. Availability submissions" }),
+      h("div", { class: "stats" }, stat(`${doneIds.size} / ${(rosterAll || []).length}`, "advisors submitted"), stat(settingsNow.availability_open === true ? `until ${prettyDate(settingsNow.availability_deadline)}` : "closed", "submissions open")),
+      missingPeople.length ? notice("warn", "Not submitted yet", missingPeople.map((p) => `${p.first_name}${startedIds.has(p.id) ? " (started, not submitted)" : ""}`)) : notice("ok", "Everyone has submitted."),
+      h("p", { class: "meta", text: "You can build now; anyone missing is listed for you and gets no shifts in the draft. Change the deadline or close submissions in Settings." }),
+      buildSubs, outSubs));
     const file = h("input", { type: "file", accept: ".csv,text/csv" });
     const build = h("button", { class: "btn primary", text: "Build draft schedule" });
     const out = h("div");
@@ -514,7 +538,7 @@
       if (!res.ok) { out.append(notice("bad", "Couldn't build a draft", res.reasons || [])); return; }
       go("schedule");
     });
-    app.append(h("div", { class: "card" }, h("h2", { text: "1. Upload availability" }),
+    app.append(h("details", { class: "card" }, h("summary", { text: "Or upload a Google Sheet export instead" }),
       h("p", { class: "meta", text: "In the availability Google Sheet: File → Download → Comma-separated values (.csv). Same layout as always: one column per advisor, 1 = want to work, blank = can work, text = busy, then Preferred Hours and Notes." }),
       h("label", { class: "field" }, "Availability sheet (.csv)", file), build, out));
 
@@ -587,6 +611,127 @@
       h("div", { class: "actions" }, publish, h("button", { class: "btn small", onclick: () => downloadCsv(d.shifts, "draft-shifts-list.csv"), text: "Download shift list (CSV)" })),
       h("p", { class: "meta", text: "Publishing replaces the term schedule, availability and notes in one step, then emails each advisor their shifts. It can't happen twice for the same draft." }), res));
     return card;
+  }
+
+  // ---------------------------------------------------------------- advisors: submit availability in the app (T1)
+  const BLOCKS = (day) => { const out = []; const close = day === 5 ? 900 : 1020; for (let b = 480; b < close; b += 30) out.push(b); return out; };
+  const STATE = { preferred: { label: "1", style: "background:var(--ok-soft);color:var(--ok);font-weight:800" },
+                  available: { label: "", style: "" },
+                  busy: { label: "Busy", style: "background:var(--surface-2);color:var(--muted)" } };
+
+  async function getSettingsMap() {
+    const { data } = await sb.from("settings").select("key, value");
+    return Object.fromEntries((data || []).map((r) => [r.key, r.value]));
+  }
+
+  async function renderAvailability() {
+    const settings = await getSettingsMap();
+    const term = settings.current_term, deadline = settings.availability_deadline;
+    const open = settings.availability_open === true && todayLA() <= deadline;
+    app.append(h("h1", { text: "My availability" }),
+      h("p", { class: "sub", text: `For ${term}. Tap a mode, then tap or drag across the times. "Want to work" is like a 1 in the old sheet; "Can work" is blank; "Busy" is a class, job, or commitment. ${open ? `You can change it until ${prettyDate(deadline)}.` : "Submissions are closed."}` }));
+    const [{ data: sub }, { data: mine }] = await Promise.all([
+      sb.from("availability_submissions").select("*").eq("advisor_id", state.me.id).eq("term", term).maybeSingle(),
+      sb.from("availability").select("weekday, block_start, status, raw_cell").eq("advisor_id", state.me.id).eq("term", term),
+    ]);
+    if (sub?.status === "submitted") app.append(notice("ok", `Submitted ${new Date(sub.submitted_at).toLocaleString()}.`, [open ? "You can still change it and submit again before the deadline." : "Ask the lead if something changed."]));
+    else if (sub) app.append(notice("warn", "Saved but not submitted yet.", ["The lead only sees it once you press Submit."]));
+    if (!open) app.append(notice("warn", "Availability is closed for this term.", ["The lead can reopen it or extend the deadline."]));
+
+    // grid state: key "day|HH:MM" -> { status, label }
+    const cells = new Map();
+    for (let d = 1; d <= 5; d++) for (const b of BLOCKS(d)) cells.set(`${d}|${m2t(b)}`, { status: "available", label: "" });
+    const staff = (d, b) => d === 2 && b < 530; // Tuesday 8:00-8:50 all-staff meeting
+    const load = (rows, from) => rows.forEach((g) => {
+      const k = `${g.weekday}|${String(g.block_start).slice(0, 5)}`;
+      if (cells.has(k)) cells.set(k, { status: g.status, label: from === "sub" ? (g.label || "") : (g.status === "busy" ? g.raw_cell : "") });
+    });
+    if (sub?.grid?.length) load(sub.grid, "sub");
+    for (const b of [480, 510]) cells.set(`2|${m2t(b)}`, { status: "busy", label: "STAFF" });
+
+    let mode = "preferred";
+    const modeBtns = Object.entries({ preferred: "Want to work (1)", available: "Can work", busy: "Busy" }).map(([k, label]) => {
+      const b = h("button", { class: "btn small", text: label });
+      b.addEventListener("click", () => { mode = k; modeBtns.forEach((x) => x.classList.remove("primary")); b.classList.add("primary"); });
+      return b;
+    });
+    modeBtns[0].classList.add("primary");
+
+    let painting = false;
+    const paint = (td, d, b) => {
+      if (!open || staff(d, b)) return;
+      cells.set(`${d}|${m2t(b)}`, { status: mode, label: "" });
+      td.style.cssText = `text-align:center;cursor:pointer;user-select:none;${STATE[mode].style}`; td.textContent = STATE[mode].label;
+    };
+    document.addEventListener("pointerup", () => (painting = false), { once: false });
+    const minH = h("input", { type: "number", min: 0, max: 40, step: 0.5, value: sub?.preferred_min ?? "" });
+    const maxH = h("input", { type: "number", min: 1, max: 40, step: 0.5, value: sub?.preferred_max ?? "" });
+    const note = h("textarea", { maxlength: 1000, placeholder: "e.g. Not available 12/17 (dentist). Prefer mornings. No Fridays if possible." });
+    note.value = sub?.note ?? ""; note.style.minHeight = "90px";
+    const out = h("div");
+    const save = async (submit) => {
+      if (!open) return toast("Availability is closed.");
+      const lo = minH.value === "" ? null : Number(minH.value), hi = maxH.value === "" ? null : Number(maxH.value);
+      if (submit && !hi) return toast("Add the most hours you can work per week.");
+      if (lo != null && hi != null && lo > hi) return toast("Minimum hours can't be more than maximum.");
+      const gridOut = [...cells.entries()].map(([k, v]) => { const [d, b] = k.split("|"); return { weekday: Number(d), block_start: b, status: v.status, label: v.label || "" }; });
+      const row = { advisor_id: state.me.id, term, grid: gridOut, preferred_min: lo, preferred_max: hi, note: note.value.trim().slice(0, 1000),
+        status: submit ? "submitted" : (sub?.status === "submitted" ? "submitted" : "in_progress"), updated_at: new Date().toISOString(),
+        ...(submit ? { submitted_at: new Date().toISOString() } : {}) };
+      const { error } = await sb.from("availability_submissions").upsert(row, { onConflict: "advisor_id,term" });
+      clear(out);
+      if (error) { out.append(notice("bad", "Not saved", [error.message])); return; }
+      toast(submit ? "Submitted! The lead can now include you in the schedule." : "Saved. Remember to press Submit.");
+      go("availability");
+    };
+    const actions = open ? h("div", { class: "actions" },
+      h("button", { class: "btn primary", onclick: () => save(true), text: sub?.status === "submitted" ? "Submit changes" : "Submit availability" }),
+      h("button", { class: "btn", onclick: () => save(false), text: "Save without submitting" })) : null;
+    const copy = open && !sub && (mine || []).length ? h("button", { class: "btn small", text: "Start from my current availability" }) : null;
+    if (copy) copy.addEventListener("click", () => { load(mine, "live"); for (const b of [480, 510]) cells.set(`2|${m2t(b)}`, { status: "busy", label: "STAFF" });
+      toast("Copied. Adjust anything that changed, then Submit."); rerenderGrid(); });
+    const gridSlot = h("div");
+    const rerenderGrid = () => { clear(gridSlot); gridSlot.append(gridFrom()); };
+    const gridFrom = () => {
+      const fresh = BLOCKS(1).map((b) => h("tr", {}, h("td", { class: "meta", style: "white-space:nowrap", text: `${t12(m2t(b))}` }),
+        [1, 2, 3, 4, 5].map((d) => {
+          if (!BLOCKS(d).includes(b)) return h("td", { class: "meta", text: "" });
+          const c = cells.get(`${d}|${m2t(b)}`);
+          const td = h("td", { style: `text-align:center;cursor:${open ? "pointer" : "default"};user-select:none;touch-action:none;${STATE[c.status].style}`,
+            text: staff(d, b) ? "Staff" : c.status === "busy" && c.label ? c.label.slice(0, 8) : STATE[c.status].label });
+          td.addEventListener("pointerdown", (e) => { e.preventDefault(); painting = true; paint(td, d, b); });
+          td.addEventListener("pointerenter", () => { if (painting) paint(td, d, b); });
+          return td;
+        })));
+      return h("div", { class: "table-wrap" }, h("table", { style: "font-size:13px" },
+        h("thead", {}, h("tr", {}, h("th", { text: "" }), [1, 2, 3, 4, 5].map((d) => h("th", { text: DAYS[d].slice(0, 3) })))), h("tbody", {}, fresh)));
+    };
+    gridSlot.append(gridFrom());
+    app.append(h("div", { class: "card" }, h("h2", { text: "Weekly availability" }),
+      h("div", { class: "row", style: "margin-bottom:10px" }, modeBtns, copy),
+      h("p", { class: "meta", text: "Tuesday 8:00–8:50 is the all-staff meeting. The office is open 8:50–5:00 (Friday until 3:00)." }), gridSlot));
+    app.append(h("div", { class: "card" }, h("h2", { text: "Hours and notes" }),
+      h("div", { class: "row" }, h("label", { class: "field grow" }, "Fewest hours per week", minH), h("label", { class: "field grow" }, "Most hours per week", maxH)),
+      h("label", { class: "field" }, "Notes for the lead", h("span", { class: "hint", text: "Dates you can't work, days you'd rather avoid, anything else. ShiftMatch's AI reads this; the lead sees anything unclear." }), note),
+      actions, out));
+  }
+
+  // ---------------------------------------------------------------- everyone: the published team schedule
+  async function renderTeam() {
+    app.append(h("h1", { text: "Team schedule" }), h("p", { class: "sub", text: "The published Peer Advisor schedule for the term. 1 = on shift; a team name = that team's meeting time." }));
+    const [{ data: live }, { data: people }, { data: meetings }] = await Promise.all([
+      sb.from("shifts").select("advisor_id, weekday, start_time, end_time"),
+      sb.from("advisors").select("id, first_name, team, is_lead").eq("active", true),
+      sb.from("team_meetings").select("team, weekday, start_time, end_time, cadence_weeks"),
+    ]);
+    const nameOf = new Map((people || []).map((p) => [p.id, p.first_name]));
+    const cur = (live || []).map((s) => ({ advisor_id: s.advisor_id, first_name: nameOf.get(s.advisor_id) || "?", weekday: s.weekday, start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5) }));
+    const mine = cur.filter((s) => s.advisor_id === state.me.id);
+    app.append(h("div", { class: "card" }, h("h2", { text: "Your shifts" }),
+      mine.length ? h("div", { class: "row" }, mine.map((s) => h("span", { class: "pill brand", text: `${DAYS[s.weekday].slice(0, 3)} ${t12(s.start)}–${t12(s.end)}` }))) : h("p", { class: "meta", text: "No shifts this term." })));
+    // Advisors don't see each other's busy times: the sheet shows only shifts and meetings.
+    const ctx = { roster: (people || []).filter((p) => cur.some((s) => s.advisor_id === p.id)), meetings: meetings || [], avail: [] };
+    app.append(h("div", { class: "card" }, h("h2", { text: "Everyone" }), scheduleViews(cur, [], ctx, [], "ShiftMatch team schedule", "shiftmatch-team-schedule.csv")));
   }
 
   sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") renderSignIn(); });

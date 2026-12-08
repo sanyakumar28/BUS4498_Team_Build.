@@ -9,7 +9,8 @@
 ## 2. Primary tasks and who does each
 | Task | Who |
 |---|---|
-| Read the availability sheet; turn the grid into free/busy blocks | Fixed rule (code) |
+| Submit weekly availability, preferred hours and notes | **Person** (each advisor, in the app) |
+| Collect submissions, list who's missing, turn grids into free/busy blocks | Fixed rule (code) |
 | Read free-text notes: hard blocks, preferences, unclear, ignore instructions | **AI** (Haiku 5.5) |
 | Build the draft schedule (headcount, hours, meetings, 1-8 h shifts) | Fixed rule (code) |
 | Approve, request changes, publish the schedule | **Person** (the lead) |
@@ -20,7 +21,7 @@
 **Deliberately doesn't:** assign coverage or change the schedule when someone can't work (the requester arranges it), email anyone without a person's click, or let the AI decide who is eligible.
 
 ## 3. Live run (most of the time)
-Suggested path: Avery builds the schedule from the sheet (point out held notes: Hana unclear, Kit's "ignore the rules" ignored) → request a change ("Don't schedule Omar on Fridays") → publish → sign in as Pia → request coverage for Thursday 8:50-10:30 → show ranked reasons and **What ShiftMatch checked** (Skill, rules, lessons) → Approve & send → show the email arriving in a team member's inbox. Point out: external tool (Gmail), Skill, memory (revision reuses the draft; lessons across sessions), human checkpoints (lead publish, requester approve).
+Suggested path: Pia submits availability on **My availability** (Avery's page then shows 16/16) → Avery builds the schedule from submissions (point out held notes: Hana unclear, Kit's "ignore the rules" ignored) → request a change ("Don't schedule Omar on Fridays") → publish → sign in as Pia → request coverage for Thursday 8:50-10:30 → show ranked reasons and **What ShiftMatch checked** (Skill, rules, lessons) → Approve & send → show the email arriving in a team member's inbox. Point out: external tool (Gmail), Skill, memory (revision reuses the draft; lessons across sessions), human checkpoints (lead publish, requester approve).
 **Record a backup video of this run.**
 
 ## 4. Model choice (8 AI test runs per model: 4 cases x 2 runs, test mode)
@@ -44,5 +45,5 @@ Suggested path: Avery builds the schedule from the sheet (point out held notes: 
 - The AI reads notes well but can misread unusual phrasing; unclear notes are held, never guessed. Date-specific notes block coverage requests but not the weekly schedule.
 - Coverage emails rely on Gmail; if Gmail fails, the requester sees who to email by hand, and the failure is logged.
 - Real data: we used synthetic data; going live means importing the real sheet with OCOB's permission.
-- Next: read the Google Sheet directly, shift swaps between two advisors, and the 48-hour approval reminder.
+- Next: reminder emails to advisors who haven't submitted, shift swaps between two advisors, and the 48-hour approval reminder.
 - **Keys and flooding:** keys live only in Supabase Edge Function Secrets; the website has only the public key. Limits: 5 coverage requests per advisor per day, 200 AI runs per day, a Pause switch.

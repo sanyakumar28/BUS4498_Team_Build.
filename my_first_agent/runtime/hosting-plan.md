@@ -21,19 +21,17 @@ Use the tasks in our task specifications: `my_first_agent/agent/workflow-of-task
 
 ## Who can see or change what
 
-Each Peer Advisor sees the published schedule, their own availability submission, and their own coverage requests. They can change only their own availability (before the deadline), submit coverage requests for their own shifts, and approve, edit, or cancel the coverage email ShiftMatch drafts for them. Only the Peer Advisor lead sees every submission, every draft, and the exceptions queue, and only the lead approves a term schedule, enters a manual fix, or changes the roster, shift requirements, or the agent’s switches.
+Each Peer Advisor sees the published team schedule (shifts and team meetings only, never anyone else's availability or notes), their own availability submission, and their own coverage requests. They can change only their own availability (while submissions are open and before the deadline), submit coverage requests for their own shifts, and approve, edit, or cancel the coverage email ShiftMatch drafts for them. Only the Peer Advisor lead sees every submission, every draft, and the exceptions queue, and only the lead approves a term schedule, enters a manual fix, or changes the roster, shift requirements, or the agent’s switches.
 
 ## Where the agent's records live
 
-Everything the agent writes lives in our Supabase tables: validated availability, draft schedules, the published schedule, coverage requests and coverage messages, approvals, exceptions, the change log, lessons, and settings. The advisor roster and shift requirements are also Supabase tables that the Peer Advisor lead keeps current in the app. Supabase is the source of truth, so the database rules in our permissions plan (one coverage email per request, no duplicate notices, no double-publishing) can block a second copy. Google Sheets is used only for what people fill in (availability) and for a published copy of the schedule.
+Everything the agent writes lives in our Supabase tables: validated availability, draft schedules, the published schedule, coverage requests and coverage messages, approvals, exceptions, the change log, lessons, and settings. The advisor roster and shift requirements are also Supabase tables that the Peer Advisor lead keeps current in the app. Supabase is the source of truth, so the database rules in our permissions plan (one coverage email per request, no duplicate notices, no double-publishing) can block a second copy. Peer Advisors submit availability in ShiftMatch itself. Google Sheets is no longer connected: the lead can upload an old-style availability sheet as a CSV, and download the published schedule in the Google Sheet layout.
 
 ## External tools and applications
 
 | # | Tool or application | What the agent uses it for | What it does with it | Most sensitive data it touches | How it connects |
 |---|---|---|---|---|---|
-| 1 | Google Sheets | Reads the availability submissions Peer Advisors fill in through the availability form | Reads from it | Confidential | A sign-in (OAuth) |
-| 2 | Google Sheets | Writes a read-only published copy of the lead-approved schedule, after it is published in Supabase | Writes to it | Confidential | A sign-in (OAuth) |
-| 3 | Gmail (a ShiftMatch Gmail account) | Sends the coverage email to the coworkers a requester approved, copying the requester; sends approval requests, exception notices, and schedule-change emails to Peer Advisors and the lead, at their Cal Poly email addresses | Sends with it | Internal | An app password for the ShiftMatch Gmail account (in Supabase Secrets) |
+| 1 | Gmail (a ShiftMatch Gmail account) | Sends the coverage email to the coworkers a requester approved, copying the requester; sends approval requests, exception notices, and schedule-change emails to Peer Advisors and the lead, at their Cal Poly email addresses | Sends with it | Internal | An app password for the ShiftMatch Gmail account (in Supabase Secrets) |
 
 ## Files people upload
 
