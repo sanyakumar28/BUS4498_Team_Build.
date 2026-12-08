@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShiftMatch</title>
+  <meta name="description" content="OCOB Peer Advisor shift coverage: see who can cover, approve the email, and track who covered.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="dot" aria-hidden="true"></span>ShiftMatch</div>
+    <div class="who" id="who" hidden></div>
+    <button id="signout" hidden>Sign out</button>
+  </header>
+  <nav class="tabs" id="tabs" hidden aria-label="Sections"></nav>
+  <main id="app" aria-live="polite"></main>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
