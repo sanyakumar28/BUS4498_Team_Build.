@@ -9,14 +9,14 @@
 
 ## 1. Task Description
 
-This is the human-review task for every case that ShiftMatch cannot finish on its own:
+This is the human-review task for every schedule-run case that ShiftMatch cannot finish on its own:
 
 - Missing or unreadable availability
 - No feasible schedule
-- No eligible replacement
-- No acceptance within the window
 - An overdue approval
-- A tool failure
+- A tool failure during a schedule run
+
+Coverage requests never come here: the requester is responsible for their own coverage, so ShiftMatch shows them any problem directly (for example, no eligible replacement).
 
 The lead uses judgment and direct contact with advisors to resolve the case, then chooses one of three outcomes:
 
@@ -29,14 +29,14 @@ The lead uses judgment and direct contact with advisors to resolve the case, the
 ### Input 1
 
 - **Input name:** Exception Case
-- **Contents and format:** Structured record with the case ID, the source task ID and name, the status code (for example, "No eligible replacement"), the request or draft ID, the time of escalation, and the run type (schedule or coverage).
-- **Source:** T1–T8 (whichever task escalated)
+- **Contents and format:** Structured record with the case ID, the source task ID and name, the status code (for example, "No feasible schedule"), the request or draft ID, the time of escalation.
+- **Source:** T1–T4 or T8 (whichever task escalated)
 
 ### Input 2
 
 - **Input name:** Exception Evidence
-- **Contents and format:** The supporting report from the escalating task, such as the Validation Report, the unfilled shifts and failing groups from T3, the No Eligible Replacement Report, the No Acceptance Report, or an error message.
-- **Source:** The escalating task (T1–T8)
+- **Contents and format:** The supporting report from the escalating task, such as the Validation Report, the unfilled shifts and failing groups from T3, or an error message.
+- **Source:** The escalating task (T1–T4 or T8)
 
 - **If a required input is missing or invalid:** If the evidence is missing, the lead still receives the case. The lead looks at the source task's run log in the ShiftMatch Supabase database before deciding.
 
@@ -73,7 +73,7 @@ The lead uses judgment and direct contact with advisors to resolve the case, the
 - **Implementation Route:** Web API calls (Gmail API) and a database write (Supabase, Exceptions table)
 - **Integration approach:** Direct integration (Gmail API with the Google sign-in kept in Supabase Secrets; Supabase database)
 - **Role in this task:** Hands the case to the lead and adds it to the open-exceptions list.
-- **Task timeout:** Human response deadline of 30 minutes after the notice for coverage cases, and 48 hours for schedule cases
+- **Task timeout:** Human response deadline of 48 hours after the notice
 - **Maximum retries:** Not applicable — manual task.
 - **Retry only when:** Not applicable
 - **On timeout, exhausted retries, or an error that cannot be retried:** If the notice cannot be sent or the deadline passes, mark the case "Overdue" in the Exceptions table and email the Peer Advisor program supervisor. The original request stays unresolved and is not marked complete.

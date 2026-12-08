@@ -22,7 +22,7 @@ This task starts a schedule run. It collects every Peer Advisor availability sub
 ### Input 2
 
 - **Input name:** Availability Submissions Sheet
-- **Contents and format:** Spreadsheet table with one row per submission: advisor name, advisor email, term, submission timestamp, a weekly grid in 30-minute increments marked available or unavailable, and a free-text conflict notes field.
+- **Contents and format:** One shared availability grid per term, with one column per advisor (the advisor's name is the column header), one row per 30-minute block from 8:00 a.m. to 5:00 p.m. (Friday to 3:00 p.m.), Monday to Friday, then a Preferred Hours row and a free-text Notes row. Each cell is `1` (wants to work), blank (can work, not preferred), or text such as a course code or "work" (busy). See `context/scheduling-rules.md`.
 - **Source:** Availability Submissions Sheet (Google Sheet filled by the Peer Advisor availability form)
 
 ### Input 3

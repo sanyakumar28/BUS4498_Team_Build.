@@ -9,11 +9,10 @@
 
 ## 1. Task Description
 
-This task makes approved changes official and tells the people they affect. It handles three kinds of input:
+This task makes approved term-schedule changes official and tells the people they affect. The term schedule stays the same all term; coverage requests never change it (the requester is responsible for their own coverage). It handles two kinds of input:
 
 - **Approved term schedule:** The task copies the whole approved draft to the Published Schedule table, refreshes the read-only copy in the shared schedule Google Sheet, and emails every active advisor.
-- **Confirmed coverage swap:** The task replaces the requester with the replacement on that one shift and emails the requester, the replacement, and the lead.
-- **Lead's manual assignment:** The task applies it the same way as a coverage swap.
+- **Lead's manual assignment:** A change the lead makes while resolving a schedule exception. The task applies it to the affected shifts and emails the advisors it affects.
 
 Each update is logged with its source ID, which is used to check that it was not already applied.
 
@@ -26,12 +25,6 @@ Each update is logged with its source ID, which is used to check that it was not
 - **Source:** T4: Approve Draft Schedule
 
 ### Input 2
-
-- **Input name:** Confirmed Coverage Assignment
-- **Contents and format:** Request ID, the shift, the requester email, the replacement email, and the acceptance timestamp.
-- **Source:** T7: Confirm Replacement Acceptance
-
-### Input 3
 
 - **Input name:** Manual Assignment
 - **Contents and format:** Case ID, the shift, the advisor or advisors to assign or remove, and the lead's name.
@@ -51,7 +44,7 @@ Each update is logged with its source ID, which is used to check that it was not
 ### Output 2
 
 - **Output name:** Schedule Notifications
-- **Contents and format:** Emails stating what changed. For a full schedule, every active advisor receives the schedule link. For a swap or manual change, the requester, the replacement, and the lead receive the shift details and the request or case ID.
+- **Contents and format:** Emails stating what changed. For a full schedule, every active advisor receives the schedule link. For a manual change, each affected advisor and the lead receive the shift details and the case ID.
 - **Next task or recipient:** Affected Peer Advisors and the OCOB Peer Advisor lead (the run ends successfully)
 - **Complete when:** Every intended recipient has a logged message ID.
 
@@ -60,11 +53,11 @@ Each update is logged with its source ID, which is used to check that it was not
 ### Tool 1
 
 - **Tool name:** `publish_schedule_update`
-- **Input:** Approval Decision, Confirmed Coverage Assignment, or Manual Assignment
+- **Input:** Approval Decision or Manual Assignment
 - **Output:** Updated Published Schedule
 - **Implementation Route:** Database write (Supabase, Published Schedule and Change Log tables), then a Google Sheets API call that refreshes the read-only published copy
 - **Integration approach:** Direct integration (Supabase database, plus the Google Sheets API with the Google sign-in kept in Supabase Secrets)
-- **Role in this task:** Applies the change to the Published Schedule table and adds a change-log row. For a swap, it first confirms that the requester is still assigned to the shift.
+- **Role in this task:** Applies the change to the Published Schedule table and adds a change-log row.
 - **Task timeout:** 3 minutes for the whole task
 - **Maximum retries:** 1
 - **Retry only when:** The write returns HTTP 429 or 5xx. Wait 10 seconds before retrying. Before retrying, check the Change Log for the source ID. If the change is already logged, do not write it again.
