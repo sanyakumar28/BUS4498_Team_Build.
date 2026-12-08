@@ -414,10 +414,88 @@
     return h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, head), h("tbody", {}, body)));
   }
 
+  // Sheet view: the same layout as our Google Sheet (one column per advisor, 1 = working, X = busy,
+  // team meetings labeled, TOTAL per slot). ctx = { roster, meetings, avail }.
+  function sheetModel(shifts, ctx, availOverride) {
+    const avail = availOverride || ctx.avail;
+    const people = ctx.roster.filter((r) => shifts.some((s) => s.advisor_id === r.id) || avail.some((a) => a.advisor_id === r.id))
+      .sort((a, b) => (b.is_lead - a.is_lead) || a.first_name.localeCompare(b.first_name));
+    const busy = new Set(avail.filter((a) => a.status === "busy" && a.raw_cell !== "STAFF").map((a) => `${a.advisor_id}|${a.weekday}|${toMin(a.block_start)}`));
+    const days = [1, 2, 3, 4, 5].map((day) => {
+      const need = day === 5 ? 2 : 4;
+      const rows = SLOT_STARTS(day).map((s, i, arr) => {
+        const e = i === arr.length - 1 ? (day === 5 ? 900 : 1020) : s + 30;
+        const cells = people.map((p) => {
+          if (shifts.some((x) => x.advisor_id === p.id && x.weekday === day && toMin(x.start) <= s && toMin(x.end) >= e)) return "1";
+          const meet = ctx.meetings.find((m) => m.weekday === day && (m.team === p.team || (p.is_lead && m.team === "Leads")) && toMin(m.start_time) < e && toMin(m.end_time) > s);
+          if (meet) return `${meet.team}${meet.cadence_weeks > 1 ? ` (every ${meet.cadence_weeks} wks)` : ""}`;
+          for (let b = s - (s % 30); b < e; b += 30) if (busy.has(`${p.id}|${day}|${b}`)) return "X";
+          return "";
+        });
+        return { label: `${t12(m2t(s))}–${t12(m2t(e))}`, cells, total: cells.filter((c) => c === "1").length, need };
+      });
+      return { day, rows };
+    });
+    return { people, days };
+  }
+
+  function sheetTable(model) {
+    const cellStyle = (c) => c === "1" ? "background:var(--ok-soft);color:var(--ok);font-weight:800;text-align:center"
+      : c === "X" ? "color:var(--muted);text-align:center" : c ? "background:var(--gold-soft);font-size:11px" : "";
+    const rows = [];
+    for (const d of model.days) {
+      rows.push(h("tr", {}, h("th", { style: "background:var(--brand);color:var(--brand-ink)", text: DAYS[d.day].toUpperCase() }),
+        model.people.map((p) => h("th", { style: "background:var(--brand-soft);color:var(--ink);text-transform:none;letter-spacing:0", text: p.first_name })),
+        h("th", { style: "background:var(--brand-soft);color:var(--ink);text-transform:none", text: "TOTAL" })));
+      for (const r of d.rows) rows.push(h("tr", {}, h("td", { class: "meta", style: "white-space:nowrap", text: r.label }),
+        r.cells.map((c) => h("td", { style: cellStyle(c), text: c })),
+        h("td", { style: `text-align:center;font-weight:800;${r.total < r.need ? "background:var(--bad-soft);color:var(--bad)" : ""}`, text: String(r.total) })));
+    }
+    return h("div", { class: "table-wrap" }, h("table", { style: "font-size:13px" }, h("tbody", {}, rows)));
+  }
+
+  function sheetCsv(model, title, name) {
+    const q = (c) => `"${String(c).replace(/"/g, '""')}"`;
+    const lines = [[title], ["1 = working   X = busy   team name = team meeting (kept free)   TOTAL = advisors on shift"]];
+    for (const d of model.days) {
+      lines.push([DAYS[d.day].toUpperCase(), ...model.people.map((p) => p.first_name), "TOTAL PA's"]);
+      for (const r of d.rows) lines.push([r.label, ...r.cells, r.total]);
+      lines.push([]);
+    }
+    const blob = new Blob([lines.map((l) => l.map(q).join(",")).join("\n")], { type: "text/csv" });
+    const a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+  }
+
+  function scheduleViews(shifts, gaps, ctx, availOverride, title, fileName) {
+    const model = sheetModel(shifts, ctx, availOverride);
+    const wrap = h("div", { style: "margin-top:10px" });
+    const sheetBtn = h("button", { class: "btn small", text: "Sheet view" }), gridBtn = h("button", { class: "btn small", text: "Grid by day" });
+    const body = h("div", { style: "margin-top:10px" });
+    const show = (which) => { clear(body); body.append(which === "sheet" ? sheetTable(model) : scheduleGrid(shifts, gaps));
+      sheetBtn.className = `btn small${which === "sheet" ? " primary" : ""}`; gridBtn.className = `btn small${which === "grid" ? " primary" : ""}`; };
+    sheetBtn.addEventListener("click", () => show("sheet")); gridBtn.addEventListener("click", () => show("grid"));
+    wrap.append(h("div", { class: "row" }, sheetBtn, gridBtn, h("span", { class: "grow" }),
+      h("button", { class: "btn small gold", onclick: () => sheetCsv(model, title, fileName), text: "Download for Google Sheets" })), body);
+    show("sheet");
+    return wrap;
+  }
+
   function downloadCsv(shifts, name) {
     const rows = [["Advisor", "Day", "Start", "End"], ...shifts.map((s) => [s.first_name, DAYS[s.weekday], t12(s.start), t12(s.end)])];
     const blob = new Blob([rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
     const a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+  }
+
+  // Supabase returns at most 1,000 rows per request, so read availability in pages.
+  async function fetchAllAvailability() {
+    const all = [];
+    for (let from = 0; from < 20000; from += 1000) {
+      const { data, error } = await sb.from("availability").select("advisor_id, weekday, block_start, status, raw_cell").order("id").range(from, from + 999);
+      if (error || !data) break;
+      all.push(...data);
+      if (data.length < 1000) break;
+    }
+    return { data: all };
   }
 
   async function renderSchedule() {
@@ -440,24 +518,28 @@
       h("p", { class: "meta", text: "In the availability Google Sheet: File → Download → Comma-separated values (.csv). Same layout as always: one column per advisor, 1 = want to work, blank = can work, text = busy, then Preferred Hours and Notes." }),
       h("label", { class: "field" }, "Availability sheet (.csv)", file), build, out));
 
-    const { data: drafts } = await sb.from("schedule_drafts").select("*").order("created_at", { ascending: false }).limit(10);
+    const [{ data: drafts }, { data: live }, { data: people }, { data: meetings }, { data: availRows }] = await Promise.all([
+      sb.from("schedule_drafts").select("*").order("created_at", { ascending: false }).limit(10),
+      sb.from("shifts").select("advisor_id, weekday, start_time, end_time"),
+      sb.from("advisors").select("id, first_name, team, is_lead").eq("active", true),
+      sb.from("team_meetings").select("team, weekday, start_time, end_time, cadence_weeks"),
+      fetchAllAvailability(),
+    ]);
+    const ctx = { roster: people || [], meetings: meetings || [], avail: availRows || [] };
     const d = (drafts || []).find((x) => x.status === "draft");
-    if (d) app.append(renderDraft(d));
-    const { data: live } = await sb.from("shifts").select("advisor_id, weekday, start_time, end_time");
-    const { data: people } = await sb.from("advisors").select("id, first_name");
+    if (d) app.append(renderDraft(d, ctx));
     const nameOf = new Map((people || []).map((p) => [p.id, p.first_name]));
-    const cur = (live || []).map((s) => ({ first_name: nameOf.get(s.advisor_id) || "?", weekday: s.weekday, start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5) }));
+    const cur = (live || []).map((s) => ({ advisor_id: s.advisor_id, first_name: nameOf.get(s.advisor_id) || "?", weekday: s.weekday, start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5) }));
     const pub = (drafts || []).find((x) => x.status === "published");
     app.append(h("details", { class: "card" }, h("summary", { text: `Current published schedule (${cur.length} shifts${pub ? `, published ${new Date(pub.published_at).toLocaleDateString()}` : ""})` }),
-      h("div", { style: "margin-top:10px" }, scheduleGrid(cur, [])),
-      h("button", { class: "btn small", style: "margin-top:10px", onclick: () => downloadCsv(cur, "published-schedule.csv"), text: "Download as CSV (for the shared Google Sheet)" })));
+      scheduleViews(cur, [], ctx, null, "ShiftMatch published schedule", "shiftmatch-published-schedule.csv")));
     const history = (drafts || []).filter((x) => x !== d);
     if (history.length) app.append(h("div", { class: "card" }, h("h2", { text: "Earlier drafts" }), history.map((x) => h("div", { class: "list-item row" },
       h("span", { class: "grow", text: `${new Date(x.created_at).toLocaleString()} · ${x.source_name || "revision"}${x.lead_notes ? ` · "${x.lead_notes}"` : ""}` }),
       h("span", { class: `pill ${x.status === "published" ? "ok" : ""}`, text: x.status.replace("_", " ") })))));
   }
 
-  function renderDraft(d) {
+  function renderDraft(d, ctx) {
     const card = h("div", { class: "card" });
     const under = (d.hours || []).filter((x) => x.hours < x.min);
     card.append(h("div", { class: "row" }, h("h2", { class: "grow", text: "2. Review the draft" }),
@@ -467,7 +549,7 @@
     card.append(d.gaps.length ? notice("bad", `${d.gaps.length} half-hour slot(s) below the minimum`, d.gaps.slice(0, 12).map((g) => `${DAYS[g.weekday]} ${t12(g.start)}: ${g.have}/${g.need}`)) : notice("ok", "Every slot meets the minimum headcount (4 Mon–Thu, 2 Fri)."));
     if (under.length) card.append(notice("warn", "Below minimum hours", under.map((u) => `${u.first_name}: ${u.hours} of at least ${u.min}`)));
     if ((d.constraints || []).length) card.append(notice("info", "Your change rules applied", d.constraints.map((c) => `${c.first_name}: not on ${DAYS[c.weekday]}${c.start ? ` ${t12(c.start)}–${t12(c.end)}` : ""}`)));
-    card.append(scheduleGrid(d.shifts, d.gaps));
+    card.append(scheduleViews(d.shifts, d.gaps, ctx, d.availability, "ShiftMatch DRAFT schedule (not published)", "shiftmatch-draft-schedule.csv"));
     const hrs = h("table", {}, h("thead", {}, h("tr", {}, ["Advisor", "Hours", "Range"].map((x) => h("th", { text: x })))),
       h("tbody", {}, (d.hours || []).slice().sort((a, b) => a.first_name.localeCompare(b.first_name)).map((x) => h("tr", {},
         h("td", { text: x.first_name }), h("td", { text: String(x.hours), style: x.hours < x.min ? "color:var(--bad);font-weight:700" : "" }), h("td", { class: "meta", text: `${x.min}–${x.max}` })))));
@@ -502,7 +584,7 @@
       h("label", { class: "field" }, "Request changes", h("span", { class: "hint", text: "Say who shouldn't work when. ShiftMatch turns it into rules and rebuilds, keeping everything it already read." }), note), revise,
       h("hr", { style: "border:0;border-top:1px solid var(--line);margin:16px 0" }),
       d.gaps.length ? h("label", { class: "row", style: "margin-bottom:10px" }, accept, `Publish anyway with ${d.gaps.length} short slot(s)`) : null,
-      h("div", { class: "actions" }, publish, h("button", { class: "btn small", onclick: () => downloadCsv(d.shifts, "draft-schedule.csv"), text: "Download draft (CSV)" })),
+      h("div", { class: "actions" }, publish, h("button", { class: "btn small", onclick: () => downloadCsv(d.shifts, "draft-shifts-list.csv"), text: "Download shift list (CSV)" })),
       h("p", { class: "meta", text: "Publishing replaces the term schedule, availability and notes in one step, then emails each advisor their shifts. It can't happen twice for the same draft." }), res));
     return card;
   }
