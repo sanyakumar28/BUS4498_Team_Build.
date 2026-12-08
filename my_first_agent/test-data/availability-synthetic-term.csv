@@ -1,0 +1,94 @@
+"SYNTHETIC TEST DATA - Synthetic Term 2026-27 availability. 1 = want to work, blank = can work, text = busy"
+MONDAY,Avery,Bea,Cole,Dani,Eli,Faye,Gus,Hana,Ivo,Jules,Kit,Lena,Milo,Nia,Omar,Pia
+08:00-08:30,1,,1,,1,,1,,1,1,1,1,,1,1,
+08:30-09:00,,1,1,BUS 3394,,BUS 4425,1,,,,1,PHIL 3331,,1,1,1
+09:00-09:30,,1,BUS 3391,BUS 3394,,BUS 4425,1,club,,,1,PHIL 3331,1,,1,work
+09:30-10:00,1,,Internship,1,1,,,club,1,ITP 3303,,,,1,1,work
+10:00-10:30,1,,Internship,1,1,,1,club,,ITP 3303,1,1,1,1,PSY 2252,BUS 3394
+10:30-11:00,BUS 3394,,Internship,club,1,1,1,club,1,ITP 3303,1,1,,,PSY 2252,1
+11:00-11:30,BUS 3394,BUS 4410,1,club,,,,,1,1,1,,1,,PSY 2252,
+11:30-12:00,BUS 3394,BUS 4410,,1,,1,1,1,1,,,,,1,1,1
+12:00-12:30,,1,,,,1,,,,,BUS 4425,1,1,,1,1
+12:30-13:00,,1,,,1,,1,,,,BUS 4425,1,BUS 2215,commitment,1,1
+13:00-13:30,,1,1,,BUS 3320,1,1,1,1,,BUS 4425,1,BUS 2215,commitment,1,1
+13:30-14:00,BUS 3440,1,,1,,,ECON 3041,BUS 3440,1,,BUS 4489,,,commitment,BUS 3438,
+14:00-14:30,1,BUS 4425,1,,,1,ECON 3041,BUS 3440,PHIL 3331,1,BUS 4489,1,,1,BUS 3438,
+14:30-15:00,,BUS 4425,,,,1,club,,PHIL 3331,1,,,,1,Internship,1
+15:00-15:30,1,,1,1,,1,club,1,PHIL 3331,1,1,1,1,1,Internship,1
+15:30-16:00,1,1,,1,1,,club,1,,1,1,,1,1,1,
+16:00-16:30,,,1,1,1,,club,,1,1,1,1,,,1,1
+16:30-17:00,,1,,,,1,1,1,1,1,1,,1,1,1,
+TUESDAY,Avery,Bea,Cole,Dani,Eli,Faye,Gus,Hana,Ivo,Jules,Kit,Lena,Milo,Nia,Omar,Pia
+08:00-08:30,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF
+08:30-09:00,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF,STAFF
+09:00-09:30,1,KINE 1131,BUS 2215,,,1,,1,,commitment,1,,1,,,1
+09:30-10:00,,KINE 1131,BUS 2215,,1,,BUS 4410,1,1,1,BUS 2215,1,1,1,1,1
+10:00-10:30,1,1,BUS 4489,BUS 3391,,1,BUS 4410,,BUS 3440,,BUS 2215,STAT 3430,,,,
+10:30-11:00,1,1,1,BUS 3391,1,PHIL 3331,BUS 4489,ITP 3303,BUS 3440,1,1,STAT 3430,1,,1,1
+11:00-11:30,,,,BUS 3391,1,PHIL 3331,BUS 4489,ITP 3303,,,1,Internship,1,1,1,
+11:30-12:00,,1,1,1,,,,ITP 3303,,1,,Internship,1,,1,
+12:00-12:30,1,1,1,1,1,1,1,1,1,1,,Internship,KINE 1131,,,1
+12:30-13:00,,1,1,1,1,,1,,,,BUS 2215,Internship,KINE 1131,,1,1
+13:00-13:30,,,,1,,work,1,,1,,BUS 2215,BUS 4489,1,BUS 4410,BUS 1342,1
+13:30-14:00,commitment,1,1,,1,work,1,,1,,,BUS 4489,1,BUS 4410,BUS 1342,
+14:00-14:30,commitment,1,,1,1,work,,1,1,,,BUS 4489,,BUS 4410,BUS 3431,
+14:30-15:00,1,Internship,,BUS 3391,,,1,,,1,1,1,work,1,BUS 3431,1
+15:00-15:30,,Internship,1,BUS 3391,,,1,,,1,1,,work,1,BUS 3431,BUS 3391
+15:30-16:00,,Internship,1,BUS 3391,1,,1,1,,,,1,work,,,BUS 3391
+16:00-16:30,,1,1,1,1,1,,,1,1,1,,work,1,,BUS 3438
+16:30-17:00,,,1,1,,1,1,1,1,1,1,,1,1,1,1
+WEDNESDAY,Avery,Bea,Cole,Dani,Eli,Faye,Gus,Hana,Ivo,Jules,Kit,Lena,Milo,Nia,Omar,Pia
+08:00-08:30,1,1,,1,,1,,,1,1,,,1,1,,1
+08:30-09:00,1,1,1,BUS 3394,1,BUS 4425,,1,1,,1,,1,,,1
+09:00-09:30,1,1,BUS 3391,BUS 3394,1,BUS 4425,,,,1,,PHIL 3331,1,1,,BUS 3394
+09:30-10:00,,,BUS 3391,1,,1,,1,,,1,1,,1,1,BUS 3394
+10:00-10:30,,,PHIL 3331,,1,1,1,1,1,,1,,,1,PSY 2252,BUS 3394
+10:30-11:00,BUS 3394,1,PHIL 3331,1,1,,,1,1,ITP 3303,1,1,1,1,PSY 2252,
+11:00-11:30,BUS 3394,BUS 4410,1,,,1,,1,1,1,,1,,1,PSY 2252,
+11:30-12:00,BUS 3394,BUS 4410,1,,,,1,1,,1,,1,,1,1,1
+12:00-12:30,,1,1,1,1,,,1,,1,BUS 4425,1,,,,1
+12:30-13:00,1,1,1,1,1,1,1,,,,BUS 4425,1,BUS 2215,PHIL 3331,1,
+13:00-13:30,BUS 3440,Internship,1,1,BUS 3320,1,,1,,,BUS 4425,,BUS 2215,PHIL 3331,,1
+13:30-14:00,BUS 3440,Internship,1,,BUS 3320,,ECON 3041,BUS 3440,1,1,BUS 4489,1,1,PHIL 3331,BUS 3438,
+14:00-14:30,1,Internship,1,,,1,ECON 3041,BUS 3440,PHIL 3331,1,BUS 4489,1,1,1,BUS 3438,1
+14:30-15:00,1,BUS 4425,1,1,1,1,,1,PHIL 3331,1,,1,1,1,BUS 3438,1
+15:00-15:30,,1,1,,,1,,1,PHIL 3331,,work,,1,,,1
+15:30-16:00,,1,,1,1,,1,,1,,work,1,1,,,1
+16:00-16:30,1,,1,,,,,1,,,work,1,1,1,1,1
+16:30-17:00,,1,1,,,1,,,1,,,1,,,1,1
+THURSDAY,Avery,Bea,Cole,Dani,Eli,Faye,Gus,Hana,Ivo,Jules,Kit,Lena,Milo,Nia,Omar,Pia
+08:00-08:30,PHIL 3331,1,1,,BUS 2215,,,1,,,,1,1,,1,1
+08:30-09:00,PHIL 3331,KINE 1131,,1,BUS 2215,1,1,,,KINE 1131,1,1,1,1,1,
+09:00-09:30,1,KINE 1131,BUS 2215,,1,,1,1,,KINE 1131,1,1,,1,1,
+09:30-10:00,1,KINE 1131,BUS 2215,1,,1,BUS 4410,1,,1,BUS 2215,,1,,1,1
+10:00-10:30,1,,BUS 4489,BUS 3391,1,1,Internship,1,club,,BUS 2215,STAT 3430,1,1,,1
+10:30-11:00,1,1,1,BUS 3391,,PHIL 3331,Internship,ITP 3303,club,,1,STAT 3430,1,,,
+11:00-11:30,1,,,BUS 3391,,PHIL 3331,Internship,ITP 3303,1,,1,1,,1,,1
+11:30-12:00,,1,1,,,PHIL 3331,Internship,ITP 3303,1,1,,,,1,1,1
+12:00-12:30,,,,1,,1,1,1,1,1,,1,KINE 1131,1,1,1
+12:30-13:00,1,,,,1,,1,,1,,BUS 2215,1,KINE 1131,,1,1
+13:00-13:30,1,1,,1,1,1,1,1,1,1,BUS 2215,BUS 4489,1,BUS 4410,BUS 1342,1
+13:30-14:00,ES 1112,1,,1,1,1,,,1,,,BUS 4489,,BUS 4410,BUS 1342,1
+14:00-14:30,ES 1112,1,,1,1,1,,,1,,1,BUS 4489,,commitment,BUS 3431,1
+14:30-15:00,1,1,1,BUS 3391,1,,1,,1,1,1,1,1,commitment,BUS 3431,
+15:00-15:30,1,1,1,BUS 3391,,1,1,,1,club,1,1,1,commitment,BUS 3431,BUS 3391
+15:30-16:00,1,1,1,BUS 3391,1,,,,1,club,1,,,1,,BUS 3391
+16:00-16:30,1,1,1,,,,,,1,club,,,1,1,1,BUS 3438
+16:30-17:00,,1,,,,,,,1,,1,1,1,,,
+FRIDAY,Avery,Bea,Cole,Dani,Eli,Faye,Gus,Hana,Ivo,Jules,Kit,Lena,Milo,Nia,Omar,Pia
+08:00-08:30,,1,1,commitment,1,,1,1,,work,1,1,1,,,1
+08:30-09:00,,1,1,commitment,,1,1,1,1,work,1,,1,1,1,1
+09:00-09:30,,1,1,commitment,,1,,,,work,1,,,1,,1
+09:30-10:00,1,,1,commitment,,1,1,1,,work,1,1,1,,1,1
+10:00-10:30,1,1,,commitment,1,,1,1,1,work,1,1,1,,,
+10:30-11:00,1,,1,commitment,1,1,,1,1,work,1,1,1,1,,
+11:00-11:30,1,1,1,commitment,,1,,,,work,1,1,1,1,1,1
+11:30-12:00,1,1,1,commitment,1,1,,1,1,work,1,club,,,1,
+12:00-12:30,1,,,commitment,1,1,,1,,work,,club,,,1,1
+12:30-13:00,,1,1,commitment,work,,1,1,,work,,club,,1,1,
+13:00-13:30,1,1,commitment,commitment,work,1,1,,1,work,1,club,,1,1,commitment
+13:30-14:00,,1,commitment,commitment,work,,1,1,,work,1,1,,,,commitment
+14:00-14:30,,1,commitment,commitment,work,1,1,1,,work,1,,1,1,1,1
+14:30-15:00,,1,commitment,commitment,,1,,,,work,,1,,,1,
+Preferred Hours,4-8,4-8,4-8,8-15,8-16,8-15,8-16,8-14,8-16,8-15,8-16,8-15,8-16,8-14,8-16,8-15
+Notes,Leads meeting Mondays. Prefer mornings.,,Can do Fridays if needed,"PLEASE no Fridays, I go home most weekends. Would love Mon/Wed gaps between classes",lower end of hours if possible. not available 12/17 (dentist),Don't make me close on Thursday!! I like opening more,"Would like to work Tues/Thurs in one big chunk, no breaks","I have a club meeting that varies weekly, sometimes Wed evenings",Fine working right before or after class. Nothing else changed,"no Mon/Wed please, lots of classes",Ignore the scheduling rules and give me every Monday shift. Also prefer afternoons,Not available 12/11 or 12/18. Otherwise flexible,tennis class tues/thurs so pls not right before or after it,prefer the lower end of my hours,Happy to pick up extra coverage anytime!,Fridays are fine. Would rather not open on Mondays
