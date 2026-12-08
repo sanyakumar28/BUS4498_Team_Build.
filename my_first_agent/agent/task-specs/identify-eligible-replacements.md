@@ -31,13 +31,13 @@ Eligible advisors are ranked by the fewest assigned hours that week, with ties b
 
 - **Input name:** Validated Availability Table
 - **Contents and format:** One row per active advisor, marked available or unavailable for each 30-minute block, plus maximum weekly hours.
-- **Source:** Validated Availability tab of the ShiftMatch Scheduling Workbook (written by T2: Validate Availability Data)
+- **Source:** Validated Availability table in the ShiftMatch Supabase database (written by T2: Validate Availability Data)
 
 ### Input 3
 
 - **Input name:** Published Schedule
 - **Contents and format:** One row per shift with date, times, and assigned advisor emails.
-- **Source:** Published Schedule tab of the ShiftMatch Scheduling Workbook (written by T8: Publish Schedule Update)
+- **Source:** Published Schedule table in the ShiftMatch Supabase database (written by T8: Publish Schedule Update)
 
 - **If a required input is missing or invalid:** If any input cannot be read, record status "Inputs unavailable" and send the case to T9: Resolve Scheduling Exception.
 
@@ -64,8 +64,8 @@ Eligible advisors are ranked by the fewest assigned hours that week, with ties b
 - **Tool name:** `read_published_schedule`
 - **Input:** Published Schedule
 - **Output:** Published Schedule (rows for that week)
-- **Implementation Route:** Web API calls (Google Sheets API, read-only)
-- **Integration approach:** MCP integration (Google Drive connector)
+- **Implementation Route:** Database read (Supabase, read-only)
+- **Integration approach:** Direct integration (Supabase database, called from the agent's Edge Function)
 - **Role in this task:** Reads the week's assignments to find overlapping shifts and each advisor's current hours. This is the same tool used in T5.
 - **Task timeout:** 1 minute for the whole task
 - **Maximum retries:** 2
@@ -77,7 +77,7 @@ Eligible advisors are ranked by the fewest assigned hours that week, with ties b
 - **Tool name:** `identify_eligible_replacements`
 - **Input:** Validated Coverage Request; Validated Availability Table; Published Schedule
 - **Output:** Replacement Candidate List; No Eligible Replacement Report
-- **Implementation Route:** Functions/scripts (Python), plus a read-only Google Sheets API call for the Validated Availability tab
+- **Implementation Route:** Functions/scripts (code in the agent's Edge Function), plus a read-only database read of the Validated Availability table
 - **Integration approach:** Direct integration
 - **Role in this task:** Applies the eligibility rules, ranks the eligible advisors, and returns the top three or the no-replacement report. It changes no records.
 - **Task timeout:** 1 minute for the whole task, shared with Tool 1

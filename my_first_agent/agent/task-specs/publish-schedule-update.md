@@ -11,7 +11,7 @@
 
 This task makes approved changes official and tells the people they affect. It handles three kinds of input:
 
-- **Approved term schedule:** The task copies the whole approved draft to the Published Schedule tab and emails every active advisor.
+- **Approved term schedule:** The task copies the whole approved draft to the Published Schedule table, refreshes the read-only copy in the shared schedule Google Sheet, and emails every active advisor.
 - **Confirmed coverage swap:** The task replaces the requester with the replacement on that one shift and emails the requester, the replacement, and the lead.
 - **Lead's manual assignment:** The task applies it the same way as a coverage swap.
 
@@ -22,7 +22,7 @@ Each update is logged with its source ID, which is used to check that it was not
 ### Input 1
 
 - **Input name:** Approval Decision
-- **Contents and format:** Draft ID, the decision "Approve", the lead's name, and a timestamp. The draft itself is read from the Draft Schedule tab.
+- **Contents and format:** Draft ID, the decision "Approve", the lead's name, and a timestamp. The draft itself is read from the Draft Schedule table.
 - **Source:** T4: Approve Draft Schedule
 
 ### Input 2
@@ -44,9 +44,9 @@ Each update is logged with its source ID, which is used to check that it was not
 ### Output 1
 
 - **Output name:** Updated Published Schedule
-- **Contents and format:** The Published Schedule tab showing the new assignments, plus a change-log row with the source ID, the shifts changed, and a timestamp.
-- **Next task or recipient:** Published Schedule tab of the ShiftMatch Scheduling Workbook (read later by T5 and T6)
-- **Complete when:** The tab shows the change and the change-log row exists for the source ID.
+- **Contents and format:** The Published Schedule table showing the new assignments, plus a change-log row with the source ID, the shifts changed, and a timestamp.
+- **Next task or recipient:** Published Schedule table in the ShiftMatch Supabase database (read later by T5 and T6)
+- **Complete when:** The table shows the change and the change-log row exists for the source ID.
 
 ### Output 2
 
@@ -62,9 +62,9 @@ Each update is logged with its source ID, which is used to check that it was not
 - **Tool name:** `publish_schedule_update`
 - **Input:** Approval Decision, Confirmed Coverage Assignment, or Manual Assignment
 - **Output:** Updated Published Schedule
-- **Implementation Route:** Web API calls (Google Sheets API, write to the Published Schedule and Change Log tabs)
-- **Integration approach:** MCP integration (Google Drive connector)
-- **Role in this task:** Applies the change to the Published Schedule tab and adds a change-log row. For a swap, it first confirms that the requester is still assigned to the shift.
+- **Implementation Route:** Database write (Supabase, Published Schedule and Change Log tables), then a Google Sheets API call that refreshes the read-only published copy
+- **Integration approach:** Direct integration (Supabase database, plus the Google Sheets API with the Google sign-in kept in Supabase Secrets)
+- **Role in this task:** Applies the change to the Published Schedule table and adds a change-log row. For a swap, it first confirms that the requester is still assigned to the shift.
 - **Task timeout:** 3 minutes for the whole task
 - **Maximum retries:** 1
 - **Retry only when:** The write returns HTTP 429 or 5xx. Wait 10 seconds before retrying. Before retrying, check the Change Log for the source ID. If the change is already logged, do not write it again.
@@ -76,7 +76,7 @@ Each update is logged with its source ID, which is used to check that it was not
 - **Input:** Updated Published Schedule
 - **Output:** Schedule Notifications
 - **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** MCP integration (Gmail connector)
+- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
 - **Role in this task:** Sends the change emails after the publish succeeds and logs a message ID for each recipient.
 - **Task timeout:** 3 minutes for the whole task, shared with Tool 1
 - **Maximum retries:** 1

@@ -29,8 +29,8 @@ A request that passes moves to T6. A request that fails is returned to the reque
 ### Input 2
 
 - **Input name:** Published Schedule
-- **Contents and format:** Spreadsheet table with one row per shift: date, start time, end time, and assigned advisor emails.
-- **Source:** Published Schedule tab of the ShiftMatch Scheduling Workbook (written by T8: Publish Schedule Update)
+- **Contents and format:** Database table with one row per shift: date, start time, end time, and assigned advisor emails.
+- **Source:** Published Schedule table in the ShiftMatch Supabase database (written by T8: Publish Schedule Update)
 
 - **If a required input is missing or invalid:** If the form is missing the shift date or time, the request is returned to the requester as invalid. If the Published Schedule cannot be read, the case goes to T9: Resolve Scheduling Exception.
 
@@ -41,7 +41,7 @@ A request that passes moves to T6. A request that fails is returned to the reque
 - **Output name:** Validated Coverage Request
 - **Contents and format:** Structured record with the request ID, requester email, shift date, start time, end time, status "Valid", and a validation timestamp.
 - **Next task or recipient:** T6: Identify Eligible Replacements
-- **Complete when:** All four rule checks pass and the record is logged in the Coverage Requests tab.
+- **Complete when:** All four rule checks pass and the record is logged in the Coverage Requests table.
 
 ### Output 2
 
@@ -57,8 +57,8 @@ A request that passes moves to T6. A request that fails is returned to the reque
 - **Tool name:** `read_published_schedule`
 - **Input:** Published Schedule
 - **Output:** Published Schedule (rows used in the checks)
-- **Implementation Route:** Web API calls (Google Sheets API, read-only)
-- **Integration approach:** MCP integration (Google Drive connector)
+- **Implementation Route:** Database read (Supabase, read-only)
+- **Integration approach:** Direct integration (Supabase database, called from the agent's Edge Function)
 - **Role in this task:** Reads the shift rows for the requested date.
 - **Task timeout:** 1 minute for the whole task
 - **Maximum retries:** 2
@@ -70,7 +70,7 @@ A request that passes moves to T6. A request that fails is returned to the reque
 - **Tool name:** `validate_coverage_request`
 - **Input:** Coverage Request; Published Schedule
 - **Output:** Validated Coverage Request
-- **Implementation Route:** Functions/scripts (Python)
+- **Implementation Route:** Functions/scripts (code in the agent's Edge Function)
 - **Integration approach:** Direct integration
 - **Role in this task:** Applies the four rule checks and returns "Valid" or "Returned" with the failed rule.
 - **Task timeout:** 1 minute for the whole task, shared with the other tools
@@ -84,7 +84,7 @@ A request that passes moves to T6. A request that fails is returned to the reque
 - **Input:** Coverage Request (when returned)
 - **Output:** Request Return Notice
 - **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** MCP integration (Gmail connector)
+- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
 - **Role in this task:** Emails the requester the reason the request was returned.
 - **Task timeout:** 1 minute for the whole task, shared with the other tools
 - **Maximum retries:** 1

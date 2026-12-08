@@ -6,9 +6,9 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant tur
 
 - GitHub repository: https://github.com/sanyakumar28/BUS4498_Team_Build.
 - Our agent’s folder: `my_first_agent` (our plans are in `my_first_agent/runtime/`)
-- Supabase project: https://gvkksdwgsquelrxckmfx.supabase.co
+- Supabase project: https://ylhomvixidecvsokkooa.supabase.co (project name: ShiftMatch)
 - Owner of the GitHub repository: Sanya Kumar. Jacob Young is a collaborator on it.
-- Owner of the Supabase project: Jacob Young. Sanya Kumar is a Developer in the Supabase organization.
+- Owner of the Supabase project: Sanya Kumar. Jacob Young is a Developer in the Supabase organization.
 - We say “I’m working on it” and “pushed” in: iMessages. One of us works at a time.
 
 ## What our agent does
@@ -23,12 +23,16 @@ Use the tasks in our task specifications: `my_first_agent/agent/workflow-of-task
 
 Each Peer Advisor sees the published schedule, their own availability submission, and their own coverage requests and offers. They can change only their own availability (before the deadline) and accept or decline offers sent to them. Only the Peer Advisor lead sees every submission, every draft, and the exceptions queue, and only the lead approves a term schedule, enters a manual fix, or changes the roster, shift requirements, or the agent’s switches.
 
+## Where the agent's records live
+
+Everything the agent writes lives in our Supabase tables: validated availability, draft schedules, the published schedule, coverage requests and offers, approvals, exceptions, the change log, lessons, and settings. The advisor roster and shift requirements are also Supabase tables that the Peer Advisor lead keeps current in the app. Supabase is the source of truth, so the database rules in our permissions plan (one replacement per request, no duplicate offers or notices) can block a second copy. Google Sheets is used only for what people fill in (availability) and for a published copy of the schedule.
+
 ## External tools and applications
 
 | # | Tool or application | What the agent uses it for | What it does with it | Most sensitive data it touches | How it connects |
 |---|---|---|---|---|---|
-| 1 | Google Sheets | Reads availability submissions, the advisor roster, shift requirements, and the published schedule | Reads from it | Confidential | A sign-in (OAuth) |
-| 2 | Google Sheets | Writes validated availability, draft schedules, the published schedule, coverage offers, approvals, exceptions, and the change log | Writes to it | Confidential | A sign-in (OAuth) |
+| 1 | Google Sheets | Reads the availability submissions Peer Advisors fill in through the availability form | Reads from it | Confidential | A sign-in (OAuth) |
+| 2 | Google Sheets | Writes a read-only published copy of the lead-approved schedule, after it is published in Supabase | Writes to it | Confidential | A sign-in (OAuth) |
 | 3 | Gmail | Sends coverage offers, returned-request notices, approval requests, exception notices, and schedule-change emails to Peer Advisors and the lead | Sends with it | Internal | A sign-in (OAuth) |
 
 ## Files people upload

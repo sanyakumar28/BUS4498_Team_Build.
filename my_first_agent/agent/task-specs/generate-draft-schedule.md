@@ -17,13 +17,13 @@ task_owner: "OCOB Peer Advisor lead"
 
 - **Input name:** Validated Availability Table
 - **What it contains:** One row per active advisor and one column per 30-minute block, marked available or unavailable, plus maximum weekly hours and team-meeting group.
-- **Source:** T2: Validate Availability Data (Validated Availability tab of the ShiftMatch Scheduling Workbook)
+- **Source:** T2: Validate Availability Data (Validated Availability table in the ShiftMatch Supabase database)
 
 ### Input 2
 
 - **Input name:** Shift Requirements
 - **What it contains:** One row per shift: day, start time, end time, and required headcount. Also includes one row per team-meeting group with its member emails and the minimum weekly overlap required, in hours.
-- **Source:** Shift Requirements and Meeting Groups tabs of the ShiftMatch Scheduling Workbook (maintained by the lead)
+- **Source:** Shift Requirements and Meeting Groups tables in the ShiftMatch Supabase database (kept current by the Peer Advisor lead in the app)
 
 ### Input 3
 
@@ -41,10 +41,10 @@ task_owner: "OCOB Peer Advisor lead"
 ### Tool 1
 
 - **Tool name:** `read_shift_requirements`
-- **Tool type:** API request (Google Sheets API, read-only)
+- **Tool type:** Database read (Supabase, read-only)
 - **Supports these permitted subtasks:** Assign Shift Candidates; Verify Draft Schedule
-- **Allowed use:** Read the Shift Requirements and Meeting Groups tabs of the ShiftMatch Scheduling Workbook.
-- **Prohibited use:** Editing any tab, or reading any file other than the Scheduling Workbook.
+- **Allowed use:** Read the Shift Requirements and Meeting Groups tables in the ShiftMatch Supabase database.
+- **Prohibited use:** Editing any table, or reading any table other than these two.
 - **Approval required:** None within the allowed use
 - **Timeout per call:** 30 seconds
 - **Maximum retries per call:** 2
@@ -53,7 +53,7 @@ task_owner: "OCOB Peer Advisor lead"
 ### Tool 2
 
 - **Tool name:** `assign_shift_candidates`
-- **Tool type:** Python script (constraint-matching function)
+- **Tool type:** Code in the agent's Edge Function (constraint-matching function)
 - **Supports these permitted subtasks:** Assign Shift Candidates; Fill Understaffed Shifts; Rebalance Advisor Hours; Apply Lead Revisions
 - **Allowed use:** Take the availability table, the shift requirements, and any fixed or excluded assignments the agent supplies. Return a candidate assignment set and a list of shifts still short of headcount. It works in memory only.
 - **Prohibited use:** Assigning an advisor to a block marked unavailable, assigning an inactive advisor, or writing to any data source.
@@ -65,7 +65,7 @@ task_owner: "OCOB Peer Advisor lead"
 ### Tool 3
 
 - **Tool name:** `check_meeting_overlap`
-- **Tool type:** Python script
+- **Tool type:** Code in the agent's Edge Function
 - **Supports these permitted subtasks:** Repair Meeting Overlap; Verify Draft Schedule
 - **Allowed use:** Compare a candidate assignment set with the Meeting Groups requirements and return each group's shared free hours and any groups below the minimum.
 - **Prohibited use:** Changing assignments, or writing to any data source.
@@ -77,7 +77,7 @@ task_owner: "OCOB Peer Advisor lead"
 ### Tool 4
 
 - **Tool name:** `check_hour_limits`
-- **Tool type:** Python script
+- **Tool type:** Code in the agent's Edge Function
 - **Supports these permitted subtasks:** Rebalance Advisor Hours; Verify Draft Schedule
 - **Allowed use:** Total each advisor's assigned hours in a candidate assignment set and return anyone over their maximum weekly hours.
 - **Prohibited use:** Changing assignments or hour limits, or writing to any data source.
@@ -89,14 +89,14 @@ task_owner: "OCOB Peer Advisor lead"
 ### Tool 5
 
 - **Tool name:** `save_draft_schedule`
-- **Tool type:** API request (Google Sheets API, write to the Draft Schedule tab only)
+- **Tool type:** Database write (Supabase, Draft Schedule table only)
 - **Supports these permitted subtasks:** Verify Draft Schedule
-- **Allowed use:** Write the verified draft, its draft ID, and the run timestamp to the Draft Schedule tab of the ShiftMatch Scheduling Workbook. The write replaces the earlier draft for the same term.
-- **Prohibited use:** Writing to the Published Schedule tab, sending messages to advisors, or saving a draft that has not passed Verify Draft Schedule.
+- **Allowed use:** Write the verified draft, its draft ID, and the run timestamp to the Draft Schedule table in the ShiftMatch Supabase database. The write replaces the earlier draft for the same term.
+- **Prohibited use:** Writing to the Published Schedule table, sending messages to advisors, or saving a draft that has not passed Verify Draft Schedule.
 - **Approval required:** None within the allowed use. Publishing requires lead approval in T4.
 - **Timeout per call:** 30 seconds
 - **Maximum retries per call:** 1
-- **Retry conditions and failure response:** Before retrying, read the tab to check whether the draft ID is already saved. Retry only if it is not, to avoid duplicates. If the outcome is still uncertain or the retry fails, hand off to T9 with status "Draft save failed".
+- **Retry conditions and failure response:** Before retrying, check the Draft Schedule table for the draft ID; a unique rule on the draft ID blocks a second copy. Retry only if it is not saved. If the outcome is still uncertain or the retry fails, hand off to T9 with status "Draft save failed".
 
 ## 4. How the Agent Should Reason
 
@@ -146,7 +146,7 @@ task_owner: "OCOB Peer Advisor lead"
 
 ## 5. When to Stop or Hand Off to a Human
 
-- **Stop successfully when:** Verify Draft Schedule confirms all of the following, and the draft is saved in the Draft Schedule tab with a draft ID:
+- **Stop successfully when:** Verify Draft Schedule confirms all of the following, and the draft is saved in the Draft Schedule table with a draft ID:
   - Every shift meets its required headcount.
   - Every assignment falls within the advisor's available blocks.
   - No advisor exceeds their maximum weekly hours.
@@ -165,7 +165,7 @@ Stop at the first applicable budget limit or handoff condition. While awaiting r
 ## 6. Outbound Deliverable
 
 - **Status:** Completed or escalated to human.
-- **Result or recommendation:** The draft schedule (draft ID and a link to the Draft Schedule tab) listing every shift and its assigned advisors. If escalated before reaching a supported result, write undetermined.
+- **Result or recommendation:** The draft schedule (draft ID and a link to the draft's review page in the app) listing every shift and its assigned advisors. If escalated before reaching a supported result, write undetermined.
 - **Evidence summary:** The check results: headcount met for each shift, each advisor's assigned hours compared with their limit, and each meeting group's overlap hours. For escalated cases, the unfilled shifts or failing groups and the reason.
 - **Subtasks performed:** Permitted subtasks completed, including repeated attempts.
 - **Unresolved issues:** Remaining uncertainties, such as lead revision requests that could not be met. Use none only if no unresolved issue remains.

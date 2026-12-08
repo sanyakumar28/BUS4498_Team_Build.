@@ -38,8 +38,8 @@ This task makes sure the schedule is built from complete, usable availability. F
 ### Output 1
 
 - **Output name:** Validated Availability Table
-- **Contents and format:** Structured table with one row per active advisor and one column per 30-minute block, each marked available or unavailable, plus maximum weekly hours and team-meeting group. It is saved to the Validated Availability tab of the ShiftMatch Scheduling Workbook.
-- **Next task or recipient:** T3: Generate Draft Schedule; T6: Identify Eligible Replacements (reads the saved tab)
+- **Contents and format:** Structured table with one row per active advisor and one column per 30-minute block, each marked available or unavailable, plus maximum weekly hours and team-meeting group. It is saved to the Validated Availability table in the ShiftMatch Supabase database.
+- **Next task or recipient:** T3: Generate Draft Schedule; T6: Identify Eligible Replacements (reads the saved table)
 - **Complete when:** Every active advisor has exactly one row, no blocks are unmarked, and every conflict note is either converted with high confidence or resolved by a lead correction.
 
 ### Output 2
@@ -56,7 +56,7 @@ This task makes sure the schedule is built from complete, usable availability. F
 - **Tool name:** `check_submission_completeness`
 - **Input:** Raw Availability Data; Active Roster List; Corrected Availability Data (if present)
 - **Output:** Validation Report
-- **Implementation Route:** Functions/scripts (Python)
+- **Implementation Route:** Functions/scripts (code in the agent's Edge Function)
 - **Integration approach:** Direct integration
 - **Role in this task:** Matches submissions to roster emails, keeps the latest duplicate, applies lead corrections, and flags missing submitters and unmarked blocks.
 - **Task timeout:** 5 minutes for the whole task
@@ -82,10 +82,10 @@ This task makes sure the schedule is built from complete, usable availability. F
 - **Tool name:** `save_validated_availability`
 - **Input:** Validated Availability Table
 - **Output:** Validated Availability Table (saved)
-- **Implementation Route:** Web API calls (Google Sheets API, write to the Validated Availability tab only)
-- **Integration approach:** MCP integration (Google Drive connector)
-- **Role in this task:** Replaces the contents of the Validated Availability tab with the validated table for this term. It runs only when the Validation Report status is pass.
+- **Implementation Route:** Database write (Supabase, Validated Availability table only)
+- **Integration approach:** Direct integration (Supabase database, called from the agent's Edge Function)
+- **Role in this task:** Replaces the contents of the Validated Availability table with the validated table for this term. It runs only when the Validation Report status is pass.
 - **Task timeout:** 5 minutes for the whole task, shared with Tools 1 and 2
 - **Maximum retries:** 1
-- **Retry only when:** The API returns HTTP 429 or 5xx. Wait 10 seconds before retrying. The write replaces the whole tab, so repeating it gives the same result and creates no duplicates.
+- **Retry only when:** The API returns HTTP 429 or 5xx. Wait 10 seconds before retrying. The write replaces this term's rows, so repeating it gives the same result and creates no duplicates.
 - **On timeout, exhausted retries, or an error that cannot be retried:** Record status "Save failed" and send the case to T9: Resolve Scheduling Exception. Do not pass the table to T3.

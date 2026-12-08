@@ -55,9 +55,9 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 
 | Decision | Who | How |
 |---|---|---|
-| Every term schedule draft | The Lead Peer Advisors | Approve or Request changes in the app; recorded with who and when |
-| Every escalated case | The Lead Peer Advisors | Corrected data, a manual assignment, or Stop in the exceptions queue; recorded with who and when |
-| A switch or a limit | A signed-in Peer Advisor lead | The settings page in the app, with a reason |
+| Every term schedule draft | The Peer Advisor lead | Approve or Request changes in the app; recorded with who and when |
+| Every escalated case | The Peer Advisor lead | Corrected data, a manual assignment, or Stop in the exceptions queue; recorded with who and when |
+| A switch or a limit | The Peer Advisor lead | The settings page in the app, with a reason |
 
 ## The off switch
 

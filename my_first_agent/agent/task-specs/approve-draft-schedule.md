@@ -16,7 +16,7 @@ This is a human-review task. The lead checks the draft schedule before anyone se
 ### Input 1
 
 - **Input name:** Draft Schedule
-- **Contents and format:** Draft ID and a link to the Draft Schedule tab, which lists every shift (day, time) with its assigned advisors.
+- **Contents and format:** Draft ID and a link to the draft's review page in the app, which lists every shift (day, time) with its assigned advisors.
 - **Source:** T3: Generate Draft Schedule
 
 ### Input 2
@@ -34,7 +34,7 @@ This is a human-review task. The lead checks the draft schedule before anyone se
 - **Output name:** Approval Decision
 - **Contents and format:** Structured record with the draft ID, the decision ("Approve" or "Request changes"), the lead's name, and a timestamp.
 - **Next task or recipient:** T8: Publish Schedule Update if approved; T3: Generate Draft Schedule if changes are requested
-- **Complete when:** The decision is recorded in the Approvals tab of the ShiftMatch Scheduling Workbook.
+- **Complete when:** The decision is recorded in the Approvals table in the ShiftMatch Supabase database.
 
 ### Output 2
 
@@ -51,7 +51,7 @@ This is a human-review task. The lead checks the draft schedule before anyone se
 - **Input:** Draft Schedule; Draft Evidence Summary
 - **Output:** None to the workflow (an email to the lead with the draft link, the evidence summary, and a link to the decision form)
 - **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** MCP integration (Gmail connector)
+- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
 - **Role in this task:** Hands the draft to the lead for review and sends one reminder 24 hours later if no decision has been recorded.
 - **Task timeout:** Human response deadline of 48 hours after the request email is sent
 - **Maximum retries:** Not applicable — manual task.
@@ -63,8 +63,8 @@ This is a human-review task. The lead checks the draft schedule before anyone se
 - **Tool name:** `record_approval_decision`
 - **Input:** The lead's form response (decision and notes)
 - **Output:** Approval Decision; Lead Revision Notes
-- **Implementation Route:** Web API calls (Google Sheets API, write to the Approvals tab)
-- **Integration approach:** MCP integration (Google Drive connector)
+- **Implementation Route:** Database write (Supabase, Approvals table)
+- **Integration approach:** Direct integration (Supabase database, called from the agent's Edge Function)
 - **Role in this task:** Saves the lead's decision and notes, rejects a "Request changes" response with blank notes, and routes the result to T8 or T3.
 - **Task timeout:** Human response deadline of 48 hours, shared with Tool 1
 - **Maximum retries:** Not applicable — manual task.

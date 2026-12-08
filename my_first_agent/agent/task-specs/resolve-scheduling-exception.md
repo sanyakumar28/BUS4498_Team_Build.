@@ -38,7 +38,7 @@ The lead uses judgment and direct contact with advisors to resolve the case, the
 - **Contents and format:** The supporting report from the escalating task, such as the Validation Report, the unfilled shifts and failing groups from T3, the No Eligible Replacement Report, the No Acceptance Report, or an error message.
 - **Source:** The escalating task (T1–T8)
 
-- **If a required input is missing or invalid:** If the evidence is missing, the lead still receives the case. The lead looks at the source task's run log in the ShiftMatch Scheduling Workbook before deciding.
+- **If a required input is missing or invalid:** If the evidence is missing, the lead still receives the case. The lead looks at the source task's run log in the ShiftMatch Supabase database before deciding.
 
 ## 3. Outputs
 
@@ -46,7 +46,7 @@ The lead uses judgment and direct contact with advisors to resolve the case, the
 
 - **Output name:** Exception Resolution
 - **Contents and format:** Structured record with the case ID, the outcome ("Corrected availability data", "Manual assignment", or "Cannot resolve in system"), the lead's notes, the lead's name, and a timestamp.
-- **Next task or recipient:** Exceptions tab of the ShiftMatch Scheduling Workbook (the run record)
+- **Next task or recipient:** Exceptions table in the ShiftMatch Supabase database (the run record)
 - **Complete when:** An outcome is recorded for the case ID.
 
 ### Output 2
@@ -69,22 +69,22 @@ The lead uses judgment and direct contact with advisors to resolve the case, the
 
 - **Tool name:** `send_exception_notice`
 - **Input:** Exception Case; Exception Evidence
-- **Output:** None to the workflow (an email to the lead with the case summary, the evidence, and a link to the resolution form; the case is also logged in the Exceptions tab)
-- **Implementation Route:** Web API calls (Gmail API and Google Sheets API)
-- **Integration approach:** MCP integration (Gmail and Google Drive connectors)
+- **Output:** None to the workflow (an email to the lead with the case summary, the evidence, and a link to the resolution form; the case is also logged in the Exceptions table)
+- **Implementation Route:** Web API calls (Gmail API) and a database write (Supabase, Exceptions table)
+- **Integration approach:** Direct integration (Gmail API with the Google sign-in kept in Supabase Secrets; Supabase database)
 - **Role in this task:** Hands the case to the lead and adds it to the open-exceptions list.
 - **Task timeout:** Human response deadline of 30 minutes after the notice for coverage cases, and 48 hours for schedule cases
 - **Maximum retries:** Not applicable — manual task.
 - **Retry only when:** Not applicable
-- **On timeout, exhausted retries, or an error that cannot be retried:** If the notice cannot be sent or the deadline passes, mark the case "Overdue" in the Exceptions tab and email the Peer Advisor program supervisor. The original request stays unresolved and is not marked complete.
+- **On timeout, exhausted retries, or an error that cannot be retried:** If the notice cannot be sent or the deadline passes, mark the case "Overdue" in the Exceptions table and email the Peer Advisor program supervisor. The original request stays unresolved and is not marked complete.
 
 ### Tool 2
 
 - **Tool name:** `record_exception_resolution`
 - **Input:** The lead's resolution form response
 - **Output:** Exception Resolution; Corrected Availability Data; Manual Assignment
-- **Implementation Route:** Web API calls (Google Sheets API, write to the Exceptions tab)
-- **Integration approach:** MCP integration (Google Drive connector)
+- **Implementation Route:** Database write (Supabase, Exceptions table)
+- **Integration approach:** Direct integration (Supabase database, called from the agent's Edge Function)
 - **Role in this task:** Saves the lead's outcome and routes the run: corrected data to T2, a manual assignment to T8, or the case closed as handled offline.
 - **Task timeout:** Same human response deadline as Tool 1
 - **Maximum retries:** Not applicable — manual task.

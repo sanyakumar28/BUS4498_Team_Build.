@@ -23,7 +23,7 @@ This task gets a real person to agree to take the shift. Accepting a shift is th
 
 - **Input name:** Candidate Responses
 - **Contents and format:** One response per candidate who replies: request ID, candidate email, "Accept" or "Decline", and a timestamp.
-- **Source:** Candidate Peer Advisors (accept/decline links in the offer email, recorded in the Coverage Offers tab)
+- **Source:** Candidate Peer Advisors (accept/decline links in the offer email, recorded in the Coverage Offers table)
 
 - **If a required input is missing or invalid:** If the candidate list is empty or missing shift details, record status "No offer sent" and send the case to T9: Resolve Scheduling Exception. A response that does not match the request ID is ignored.
 
@@ -51,7 +51,7 @@ This task gets a real person to agree to take the shift. Accepting a shift is th
 - **Input:** Replacement Candidate List
 - **Output:** None to the workflow (offer emails with accept/decline links tied to the request ID)
 - **Implementation Route:** Web API calls (Gmail API)
-- **Integration approach:** MCP integration (Gmail connector)
+- **Integration approach:** Direct integration (Gmail API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
 - **Role in this task:** Sends one offer to each candidate at the same time and starts the 30-minute window. When the shift is filled, it sends a "shift filled" note to the candidates who did not take it.
 - **Task timeout:** Human response deadline of 30 minutes after the offers are sent; 2 minutes for sending
 - **Maximum retries:** 1
@@ -63,8 +63,8 @@ This task gets a real person to agree to take the shift. Accepting a shift is th
 - **Tool name:** `record_offer_response`
 - **Input:** Candidate Responses
 - **Output:** Confirmed Coverage Assignment; No Acceptance Report
-- **Implementation Route:** Web API calls (Google Sheets API, write to the Coverage Offers tab)
-- **Integration approach:** MCP integration (Google Drive connector)
+- **Implementation Route:** Database write (Supabase, Coverage Offers table; a unique rule allows only one accepted replacement per request)
+- **Integration approach:** Direct integration (Supabase database, called from the agent's Edge Function)
 - **Role in this task:** Records each response. It accepts only the first "Accept" for a request ID, locks the offer so that later acceptances are refused, and produces the assignment or, when the window ends, the no-acceptance report.
 - **Task timeout:** Human response deadline of 30 minutes after the offers are sent
 - **Maximum retries:** 1

@@ -15,7 +15,7 @@ One run starts when ShiftMatch receives either of two requests:
 
 A run ends successfully when the shared shift schedule shows the result, and everyone affected has been notified:
 
-- **Schedule run:** the lead-approved schedule is published to the shared schedule spreadsheet when every required shift is staffed, every required team-meeting overlap is met, and every Peer Advisor has received a notice that it is published.
+- **Schedule run:** the lead-approved schedule is published in ShiftMatch, with a read-only copy in the shared schedule Google Sheet, when every required shift is staffed, every required team-meeting overlap is met, and every Peer Advisor has received a notice that it is published.
 - **Coverage run:** the shift shows the replacement Peer Advisor's name in the shared schedule, and the requester, the replacement, and the lead have each received a confirmation. The request and confirmation timestamps are recorded as evidence of resolution time.
 
 ## 4. General Workflow

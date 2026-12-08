@@ -28,8 +28,8 @@ This task starts a schedule run. It collects every Peer Advisor availability sub
 ### Input 3
 
 - **Input name:** Advisor Roster
-- **Contents and format:** Spreadsheet table with one row per active Peer Advisor: name, email, status (active or inactive), maximum weekly hours, and team-meeting group.
-- **Source:** Roster tab of the ShiftMatch Scheduling Workbook (Google Sheet maintained by the lead)
+- **Contents and format:** Database table with one row per Peer Advisor: name, email, status (active or inactive), maximum weekly hours, and team-meeting group.
+- **Source:** Roster table in the ShiftMatch Supabase database (kept current by the Peer Advisor lead in the app)
 
 - **If a required input is missing or invalid:** If the term is missing from the Schedule Request, the sheet or roster cannot be opened, or no submissions exist for the term, the task records status "Retrieval failed" with the reason and sends the case to T9: Resolve Scheduling Exception.
 
@@ -56,8 +56,8 @@ This task starts a schedule run. It collects every Peer Advisor availability sub
 - **Tool name:** `retrieve_availability_submissions`
 - **Input:** Schedule Request; Availability Submissions Sheet
 - **Output:** Raw Availability Data
-- **Implementation Route:** Web API calls (Google Sheets API, read-only)
-- **Integration approach:** MCP integration (Google Drive connector)
+- **Implementation Route:** Database read (Supabase, read-only)
+- **Integration approach:** Direct integration (Google Sheets API called from the agent's Edge Function, with the Google sign-in kept in Supabase Secrets)
 - **Role in this task:** Reads all rows for the requested term and returns them as a table with the retrieval timestamp and row count. It does not change the sheet.
 - **Task timeout:** 2 minutes
 - **Maximum retries:** 2
@@ -69,9 +69,9 @@ This task starts a schedule run. It collects every Peer Advisor availability sub
 - **Tool name:** `retrieve_advisor_roster`
 - **Input:** Advisor Roster
 - **Output:** Active Roster List
-- **Implementation Route:** Web API calls (Google Sheets API, read-only)
-- **Integration approach:** MCP integration (Google Drive connector)
-- **Role in this task:** Reads the Roster tab and returns the advisors whose status is active.
+- **Implementation Route:** Database read (Supabase, read-only)
+- **Integration approach:** Direct integration (Supabase database, called from the agent's Edge Function)
+- **Role in this task:** Reads the Roster table and returns the advisors whose status is active.
 - **Task timeout:** 2 minutes, shared with Tool 1
 - **Maximum retries:** 2
 - **Retry only when:** The API returns HTTP 429 or 5xx. Wait 10 seconds before each retry. The tool is read-only, so retries cannot create duplicates.
