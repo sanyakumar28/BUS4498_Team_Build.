@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build Agent from Specs"
+  short_description: "Build and publish agents in approved feature steps"
+  default_prompt: "Use $build-agent-from-specs to confirm my specifications, offer task-specific AI model choices even when a model is named, build in reviewed feature groups, and publish only after final review."

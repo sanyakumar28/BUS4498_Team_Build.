@@ -1,7 +1,8 @@
 # Project transfer: ShiftMatch (BUS 4498 Team Build)
 
 **Written:** Dec 8, 2026, the day before the class team Claude account ends (Dec 9).
-**For:** a new AI assistant on Sanya Kumar's personal account, with no memory of earlier work.
+**Updated:** Dec 8, 2026, by Jacob Young's assistant, which added what was known from Jacob's sessions (marked **[Jacob]**). Sanya's original content is kept.
+**For:** a new AI assistant on **either teammate's personal account** (Sanya Kumar or Jacob Young), with no memory of earlier work.
 **How to use this file:** read it all first, then read `HANDOFF.md` and the files named in section 2. Everything here was checked against the repository on Dec 8, 2026. Anything I could not confirm is marked **⚠ Unconfirmed**.
 
 > ⚠ **The live Supabase project was not reachable when this file was written** (the Supabase connector timed out). Everything about the database below comes from the migration files and earlier build notes, not from a fresh look at the live project. Re-check it first (section 5, step 1).
@@ -29,6 +30,13 @@
 
 **All people and schedules are synthetic test data.** Real past sheets were used only for format; no real names are stored.
 
+### How the final is graded [Jacob]
+From `BUS4498_Team_Build_Final_Criteria_and_Grading.pdf` (on Jacob's Mac in `~/Downloads`), as read in Jacob's session:
+- **Final deliverable (due Dec 18, 11:59 p.m.):** the public app link; a public GitHub repo with the Skill folder, both teammates showing as contributors, and no keys; and `HANDOFF.md` with **5 normal and 3 edge cases**.
+- **A2 working agent (20 pts):** a working app with an AI judgment call (4), an external tool that is not AI (3), a Skill built with the BUS4498 Skill Builder and used every time (3), memory within and across sessions (3), a human checkpoint (3), and cases tested on the public link (4).
+- **Demo (8 pts):** answer the 6 demo questions with numbers, including a model comparison on 2 models, time and cost per case, and limits. There's a **+1 bonus** for a before/after efficiency number.
+- ⚠ Re-read the PDF before submitting. This summary is from an earlier session.
+
 ---
 
 ## 2. Where everything is
@@ -38,7 +46,10 @@
 | Public app (GitHub Pages) | https://sanyakumar28.github.io/BUS4498_Team_Build./ (the link really ends with a period) |
 | GitHub repository | https://github.com/sanyakumar28/BUS4498_Team_Build. (owner Sanya Kumar; Jacob Young is a collaborator). Pages serves the `docs/` folder on `main`. |
 | Supabase project | Name **ShiftMatch**, project ref `ylhomvixidecvsokkooa`, URL https://ylhomvixidecvsokkooa.supabase.co. Owner Sanya Kumar; Jacob Young is a Developer in the organization. ⚠ Not to be confused with Sanya's other Supabase project, **event_radar**. |
-| Local copy | `~/Desktop/BUS4498_Team_Build` on Sanya's Mac |
+| Local copy | `~/Desktop/BUS4498_Team_Build` on Sanya's Mac. **[Jacob]** `~/Documents/BUS 4498/BUS4498_Team_Build` on Jacob's Mac (git user `JacobYoung246`; the terminal has no push credentials, so Jacob pushes with GitHub Desktop). |
+| Old Supabase project **[Jacob]** | ⚠ **Team_Build**, ref `gvkksdwgsquelrxckmfx` (us-west-2), Jacob's account. It was set up early, and Jacob added the secrets `ANTHROPIC_API_KEY`, `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` there, at one point hitting "You need additional permissions to manage this project's edge function secrets". **The live app uses `ylhomvixidecvsokkooa` (ShiftMatch), not this one** (`docs/config.js` decides). It probably isn't used; confirm before deleting or relying on it. |
+| Agent Builder Kit (pre-filled) **[Jacob]** | `~/Documents/BUS 4498/BUS4498_Week11_Agent_Builder_Kit_ShiftMatch.html` on Jacob's Mac. A copy of the class kit with ShiftMatch's plans and tasks pre-filled (seeded into browser localStorage key `bus4498-agent-builder-kit-v1`). Its **Test plan** page can generate a HANDOFF/test-plan and run cases on two models. |
+| Build skill **[Jacob]** | `.claude/skills/build-agent-from-specs/` and `.agents/skills/build-agent-from-specs/` (copied from the class download) exist **only on Jacob's Mac, uncommitted**. `.claude/` is git-ignored, so only `.agents/` would show up in GitHub Desktop. Not required by the rubric. The required Skill is `coverage-recommendation`. |
 
 ### Main files and folders
 
@@ -121,7 +132,7 @@
 | Code decides eligibility and builds the schedule; AI only reads notes and ranks/writes | Class rule: numbers, thresholds and pass/fail decisions stay in code, not the model |
 | **Claude Haiku 5.5** as the model (Sonnet 5.5 allowed only in test mode) | Model comparison: same rankings and safety on our cases at about 1/17 of the cost (~$0.0006 vs ~$0.011 per case) |
 | Hide hour numbers from the AI ("room this week" label) and add a code privacy guard | Haiku kept mentioning hours in reasons; before the fix it passed only 2/8 cases |
-| Gmail with an app password (not OAuth) | Simplest send-only setup; Jacob's change, merged |
+| Gmail with an app password (not OAuth) | Simplest send-only setup; Jacob's change, merged. **[Jacob] Why the other options were dropped:** Microsoft Teams (Cal Poly's tenant blocks connecting its API), Cal Poly Outlook (same Microsoft 365 restrictions), Brevo (risk of landing in Cal Poly spam), Gmail API with OAuth (refresh tokens in Google's "Testing" mode expire after 7 days). Supabase blocks outbound ports 25 and 587, so the code uses `smtp.gmail.com` port **465** (confirmed in `index.ts`). |
 | Synthetic data only | Class rule: no real personal data without the instructor's OK |
 | Availability submitted in the app; CSV upload kept as a backup | Replaces the shared spreadsheet; lets the lead see who hasn't submitted |
 | Sign-up turned off; accounts created by hand in Supabase | Class hosting rule 11 |
@@ -164,13 +175,17 @@ Model comparison totals (`test-data/model-comparison.csv`): Haiku 7/8 passed, ~4
 - Known limits: the scheduler is greedy (it never breaks a rule but may leave gaps or someone under their minimum hours for the lead to fix). Date-specific notes block coverage requests but not the weekly schedule.
 - `.claude/launch.json` points to an old temporary folder and won't work as is. ⚠ Unconfirmed whether the site is still meant to be previewed locally that way.
 - `my_first_agent/docs` is a one-line placeholder file.
+- **[Jacob] Contributors:** git history on Dec 8 shows **42 commits by `sanyakumar28` and 2 by `JacobYoung246`**. The rubric needs both teammates as contributors, which is met but lopsided. Jacob should push some of the remaining work himself.
+- **[Jacob] `HANDOFF.md` is missing the class hosting-rule headings** (What works now, Where things live, Secrets, What's next, How we take turns). It currently has *How to test*, *Test cases* and *Extra checks*.
+- **[Jacob] Case labels differ between files:** the trick-text case is **E2** in `HANDOFF.md` but **"E1"** in `test-data/model-comparison.csv`. Rename one so the demo numbers match the handoff.
+- **[Jacob]** Jacob's session wrote a visual-only restyle prompt (navy/amber/sand palette, Plus Jakarta Sans, no feature or text changes). ⚠ Unconfirmed whether Sanya's "Update visual design" commit used it.
 - Sign-up being off was reported by the user, not re-tested, to avoid creating accounts.
 
 ---
 
 ## 5. Next steps, in order (final deliverable due Dec 18, 2026)
 
-⚠ I don't have the instructor's final-deliverable checklist. These steps come from the build notes and plans. Ask Sanya for the official requirements first.
+The grading summary is in section 1 ("How the final is graded"). Re-check it against the PDF.
 
 1. **Re-check the setup** (Supabase was unreachable when this was written): the project is up, not paused; the `agent` function is deployed; the secrets exist (names in section 6); the three test users exist; sign-up is off; the Pages site loads.
 2. **Confirm the AI key still works after Dec 9.** The Anthropic key came from Jacob, ⚠ possibly tied to the class team account. If it stops working, Sanya or Jacob creates a new key and types it into Supabase Secrets themselves.
@@ -180,7 +195,10 @@ Model comparison totals (`test-data/model-comparison.csv`): Haiku 7/8 passed, ~4
 6. **Re-run `tools/run_model_comparison.py`** if prompts or the Skill changed, and update `demo-notes.md` numbers.
 7. **Keep `HANDOFF.md` current** with these headings: What works now, Where things live, Secrets (names only), How to test, What's next, and How we take turns (class hosting rule).
 8. Optional, if time allows: the 48-hour reminder, missing-submission reminders, lesson expiry, and Report a problem.
-9. The team commits and pushes the final version with GitHub Desktop before Dec 18.
+9. **[Jacob]** Add the missing hosting-rule headings to `HANDOFF.md` and fix the E1/E2 label mismatch (section 4).
+10. **[Jacob]** Make sure Jacob has real commits in the final repo (both must show as contributors).
+11. **[Jacob]** Check the repo is **public** and contains no keys (search for `sk-ant`, app passwords, or service-role keys), and that the Skill folder is present.
+12. The team commits and pushes the final version with GitHub Desktop before Dec 18.
 
 ---
 
@@ -192,8 +210,8 @@ Model comparison totals (`test-data/model-comparison.csv`): Haiku 7/8 passed, ~4
 |---|---|---|---|
 | GitHub | Code and the public website (Pages from `/docs` on `main`) | `sanyakumar28` (owner); Jacob is a collaborator | None in the repo. The website may hold only the Supabase URL and the **publishable** key (`docs/config.js`). |
 | Supabase (ShiftMatch, `ylhomvixidecvsokkooa`) | Database, sign-in, `agent` Edge Function | Owner Sanya; Jacob is a Developer. ⚠ The org shown to Claude on Dec 8 was "sanyakumar28's Org" on the **free** plan; unconfirmed whether ShiftMatch is in that org. | **Edge Function Secrets:** `AnthropicKey` (the code also accepts `ANTHROPIC_API_KEY`), `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`. Supabase provides `SUPABASE_URL`, `SUPABASE_SECRET_KEYS` and `SUPABASE_SERVICE_ROLE_KEY` automatically. |
-| Anthropic (Claude API) | The AI: `claude-haiku-5-5`; `claude-sonnet-5-5` only in test mode | Key created by Jacob Young. ⚠ Which account it bills to is unconfirmed. | Supabase Secret `AnthropicKey` |
-| Gmail (ShiftMatch account) | Sending coverage and schedule emails | The team's ShiftMatch Gmail account (test addresses `shiftmatch.ocob+<name>@gmail.com`) | Supabase Secrets `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` |
+| Anthropic (Claude API) | The AI: `claude-haiku-5-5`; `claude-sonnet-5-5` only in test mode | Key created by Jacob Young in the Claude Console. ⚠ Which account it bills to is unconfirmed; if it was the class team account, it may stop working after Dec 9. | Supabase Secret `AnthropicKey` (the code checks `ANTHROPIC_API_KEY` first, then `AnthropicKey`; `index.ts` line 92) |
+| Gmail (ShiftMatch account) | Sending coverage and schedule emails | The team's ShiftMatch Gmail account, created by Jacob, with 2-Step Verification and a 16-character app password (test addresses `shiftmatch.ocob+<name>@gmail.com`) | Supabase Secrets `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` |
 | Supabase Auth test users | Logging in to test | Avery (lead), Pia, Kit, at `shiftmatch.ocob+<name>@gmail.com` | Passwords are known to the team only; placeholders in `HANDOFF.md` |
 | Claude Code (Supabase connector) | Lets the assistant apply migrations, deploy the function, read logs | ⚠ Must be reconnected on the personal account, signed in to the Supabase account that owns ShiftMatch | Handled by the connector sign-in, never pasted |
 
@@ -212,6 +230,13 @@ Library versions to keep (class rule): `@supabase/supabase-js` 2.117.2 (website:
 - **Build one feature group at a time:** say what you'll create, wait for their OK, then end by telling them exactly what to check and what they should see.
 - After each feature, explain what you did in 3–5 plain sentences.
 - If something fails, read the error and function logs, fix it, and say in one sentence what went wrong.
+
+**[Jacob] Jacob's own preferences**
+- **Pick the most cost-effective model per task and switch when worth it:** a cheaper model (e.g., Sonnet) for routine code and edits, a stronger model (e.g., Opus) for agent logic, Skill wiring and checkpoint design. Say which model you're using and why.
+- Jacob is a business student, not a programmer. Plain-English explanations with click-by-click steps, the same as for Sanya.
+- Never type API keys or passwords yourself, and never ask for them in chat. Jacob enters them in Supabase Secrets himself.
+- Jacob's Cal Poly email is private. Don't put it in requests to outside services.
+- Commit or push only when asked. Jacob pushes with GitHub Desktop so the commits count under his account.
 
 **Build rules (from `my_first_agent/runtime/*-rules.md`)**
 - The team's plans in `runtime/` win over the task specs. Name each disagreement in one line before building around it.
