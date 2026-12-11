@@ -785,11 +785,21 @@
     let painting = false;
     const paint = (td, d, b) => {
       if (!open || staff(d, b)) return;
-      cells.set(`${d}|${m2t(b)}`, { status: mode, label: "" });
+      cells.set(`${d}|${m2t(b)}`, { status: mode, label: "" }); updateCounter();
       td.style.cssText = `text-align:center;cursor:pointer;user-select:none;${STATE[mode].style}`; td.textContent = STATE[mode].label;
     };
     document.addEventListener("pointerup", () => (painting = false), { once: false });
     const MIN_HOURS = 15, MAX_HOURS = 20; // house rule: every Peer Advisor works 15-20 hours a week
+    // live counter: each block is 30 minutes, so "Want to work" blocks / 2 = hours selected
+    const counters = [h("p", { class: "hours-count" }), h("p", { class: "hours-count" })];
+    const updateCounter = () => {
+      let want = 0;
+      for (const v of cells.values()) if (v.status === "preferred") want += 0.5;
+      const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+      const ok = want >= MIN_HOURS && want <= MAX_HOURS;
+      const hint = want < MIN_HOURS ? `${fmt(MIN_HOURS - want)} more to reach ${MIN_HOURS}` : want > MAX_HOURS ? `${fmt(want - MAX_HOURS)} over the ${MAX_HOURS}-hour maximum` : "within the 15–20 hours you need";
+      for (const el of counters) { el.textContent = `Want to work: ${fmt(want)} hours selected (${hint})`; el.style.color = ok ? "var(--ok)" : "var(--warn)"; }
+    };
     const minH = h("input", { type: "number", min: MIN_HOURS, max: MAX_HOURS, step: 0.5, value: sub?.preferred_min ?? "" });
     const maxH = h("input", { type: "number", min: MIN_HOURS, max: MAX_HOURS, step: 0.5, value: sub?.preferred_max ?? "" });
     const note = h("textarea", { maxlength: 1000, placeholder: "e.g. Not available 12/17 (dentist). Prefer mornings. No Fridays if possible." });
@@ -836,7 +846,7 @@
     if (copy) copy.addEventListener("click", () => { load(mine, "live"); for (const b of [480, 510]) cells.set(`2|${m2t(b)}`, { status: "busy", label: "STAFF" });
       toast("Copied. Adjust anything that changed, then Submit."); rerenderGrid(); });
     const gridSlot = h("div");
-    const rerenderGrid = () => { clear(gridSlot); gridSlot.append(gridFrom()); };
+    const rerenderGrid = () => { clear(gridSlot); gridSlot.append(gridFrom()); updateCounter(); };
     const gridFrom = () => {
       const fresh = BLOCKS(1).map((b) => h("tr", {}, h("td", { class: "meta", style: "white-space:nowrap", text: `${t12(m2t(b))}` }),
         [1, 2, 3, 4, 5].map((d) => {
@@ -851,12 +861,13 @@
       return h("div", { class: "table-wrap" }, h("table", { style: "font-size:13px" },
         h("thead", {}, h("tr", {}, h("th", { text: "" }), [1, 2, 3, 4, 5].map((d) => h("th", { text: DAYS[d].slice(0, 3) })))), h("tbody", {}, fresh)));
     };
-    gridSlot.append(gridFrom());
+    gridSlot.append(gridFrom()); updateCounter();
     app.append(h("div", { class: "card" }, h("h2", { text: "Weekly availability" }),
       h("div", { class: "row", style: "margin-bottom:10px" }, modeBtns, copy),
+      counters[0],
       h("p", { class: "meta", text: "Tuesday 8:00–8:50 is the all-staff meeting. The office is open 8:50–5:00 (Friday until 3:00)." }), gridSlot));
     app.append(h("div", { class: "card" }, h("h2", { text: "Hours and notes" }),
-      h("p", { class: "meta", text: "Every Peer Advisor works 15 to 20 hours a week. Enter both numbers, within that range." }),
+      h("p", { class: "meta", text: "Every Peer Advisor works 15 to 20 hours a week. Enter both numbers, within that range." }), counters[1],
       h("div", { class: "row" }, h("label", { class: "field grow" }, "Fewest hours per week", minH), h("label", { class: "field grow" }, "Most hours per week", maxH)),
       h("label", { class: "field" }, "Notes for the lead", h("span", { class: "hint", text: "Dates you can't work, days you'd rather avoid, anything else. ShiftMatch's AI reads this; the lead sees anything unclear." }), note),
       actions, out));

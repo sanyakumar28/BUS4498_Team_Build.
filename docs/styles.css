@@ -251,3 +251,5 @@ th { color: var(--muted); font-weight: 700; font-size: 12px; text-transform: upp
 /* Shifts to cover */
 .offer-msg { margin: 8px 0 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--radius-sm); white-space: pre-wrap; }
 .list-item.focus { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
+
+.hours-count { margin: 8px 0; font-weight: 600; font-size: 14px; }
