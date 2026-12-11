@@ -22,7 +22,7 @@ All people and schedules are **synthetic test data**.
   | Faye | `shiftmatch.ocob+faye@gmail.com` | `faye123` | Peer Advisor (receives Pia's request in N1) |
 
 - **To run a case:** open the app link, sign in as the person the case names, and follow the steps. To switch people, click **Sign out** (top right). **Run order:** N1, N2, N3, E2, E3, N4, E1, then N5 last (N5 publishes a new schedule).
-- **Test data:** 15 of the 16 test advisors have already submitted availability in the app; **Pia has not** (she submits in N4). The file for E1 is in the repository's `my_first_agent/test-data/` folder (on GitHub: open the file → **Download raw file**): `availability-messy-edge-case.csv`, an old-style Google Sheet export with am/pm times, a mark after a name, a TOTAL column, one advisor missing, and one name not on the roster.
+- **Test data:** 15 of the 16 test advisors have already submitted availability in the app; **Pia has not** (she submits in N4). The 15–20 hours rule applies to new or changed submissions; the other advisors' earlier submissions keep the hours they entered. The file for E1 is in the repository's `my_first_agent/test-data/` folder (on GitHub: open the file → **Download raw file**): `availability-messy-edge-case.csv`, an old-style Google Sheet export with am/pm times, a mark after a name, a TOTAL column, one advisor missing, and one name not on the roster.
 - **Where to see the result:**
   - Lead (Avery): **Build schedule** (draft grid, held items, hours, your decision), **Lead dashboard** (all coverage requests, **Notification emails sent (via Gmail)** with Gmail's receipt id, **Lessons ShiftMatch learned**, AI cost), **Notes**, **Settings**.
   - Advisors: **Review before sending** (rankings, reasons, flags, **What ShiftMatch checked**), **My requests** (status of each request and who has answered), **Shifts to cover** (requests sent to you; accept or decline), **My availability**, and **Team schedule**.
@@ -48,7 +48,7 @@ Notification emails go to test addresses (`shiftmatch.ocob+<name>@gmail.com`) th
 - **Input:** Signed in as **Kit**. Date **Jan 15, 2027** · shift **8:50am–3:00pm** · end time blank · reason blank. On Review, **uncheck Ivo** and type in his box: `Ivo is at a conference that week`
 - **Steps:** Find coverage → uncheck Ivo → type the reason → keep at least one other coworker checked → **Send request** → tap again.
 - **Expected result:**
-  - Several coworkers are recommended (Ivo, Gus, and Milo in our runs), each with a reason.
+  - Several coworkers are recommended (Ivo, Jacob, and Milo in our runs), each with a reason.
   - The request goes only to the coworkers still checked; Ivo is **not** a recipient. **My requests** shows `Asked:` followed by only those coworkers, each **waiting**.
   - The confirmation says ShiftMatch **learned 1 lesson**; as Avery, **Lead dashboard → Lessons ShiftMatch learned** shows a lesson about Ivo with an on/off switch.
 
@@ -63,9 +63,10 @@ Notification emails go to test addresses (`shiftmatch.ocob+<name>@gmail.com`) th
 
 ### N4 (normal): A Peer Advisor submits availability and sees the team schedule
 - **Shows:** a normal advisor's view; input the schedule builder will use; privacy (advisors never see each other's availability)
-- **Input:** Signed in as **Pia**. On **My availability**: click **Start from my current availability**; choose **Busy** and tap **Wednesday 1:00pm** and **1:30pm**; set **Fewest hours** `8` and **Most hours** `15`; note `Not available 1/22 (career fair).`
-- **Steps:** My availability → make the changes above → **Submit availability**. Then open **Team schedule**.
+- **Input:** Signed in as **Pia**. On **My availability**: click **Start from my current availability**; choose **Busy** and tap **Wednesday 1:00pm** and **1:30pm**; set **Fewest hours** `15` and **Most hours** `20`; note `Not available 1/22 (career fair).`
+- **Steps:** My availability → make the changes above → **Submit availability**. Then open **Team schedule**. (House rule: every Peer Advisor works 15 to 20 hours a week, so the form refuses hours outside that range. To see it, first try **Fewest hours** `14`.)
 - **Expected result:**
+  - With **Fewest hours** `14` the page refuses to save ("Hours per week must be between 15 and 20"); with `15` and `20` it saves.
   - A green message says the availability was **Submitted** with the time, and that Pia can still change it until the deadline.
   - Tuesday 8:00–8:50 is locked as **Staff** (the all-staff meeting).
   - **Team schedule** shows Pia's own shifts and a sheet-style grid of everyone's shifts (1 = on shift) and team meeting times, but **no** "X"/busy marks or notes for other advisors.
@@ -111,5 +112,7 @@ Notification emails go to test addresses (`shiftmatch.ocob+<name>@gmail.com`) th
 
 - **No one can cover:** as **Pia**, date **Jan 21, 2027**, shift 8:50am–2:50pm, end time blank (the whole 6-hour shift) → "No one is free for that shift" with how many coworkers each rule excluded; no draft, nothing sent.
 - **Rewrite the message (memory within a session):** as **Kit**, any Friday, reason `family trip` → in **Ask ShiftMatch to change it** type `make it shorter and offer to swap my Tuesday afternoon` → **Rewrite with ShiftMatch** → the new message keeps the same date, time, recipients, and reason → **Cancel**.
+- **Clear & start over:** as **Pia** (after N4), **My availability** → **Clear & start over** → tap again → the grid, hours and notes are blank again and **Start from my current availability** reappears; as **Avery**, **Build schedule → 1. Availability submissions** drops to **15 / 16**. Re-submit Pia (hours `15` and `20`) to get back to 16 / 16 before N5.
+- **Saved draft:** as **Kit**, **Request coverage** → pick a date and shift → **Save draft** → **My requests** shows it under **Saved drafts** → **Continue** reloads the form → **Delete** removes it.
 - **Notes page:** as **Avery**, **Notes** → **Re-read all notes with AI** → Eli and Lena get date blocks, Hana is unclear, Kit is flagged, Dani's "PLEASE no Fridays" is a preference.
 - **Off switch:** as **Avery**, **Settings** → turn on **Pause ShiftMatch** with a reason → as Pia, Find coverage says ShiftMatch is paused (no AI, no emails) → turn it off again.
