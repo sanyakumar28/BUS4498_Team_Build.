@@ -121,6 +121,7 @@
 
     const date = h("input", { type: "date", min: todayLA(), required: true });
     const pick = h("div", { class: "shift-pick" }, h("p", { class: "meta", text: "Choose a date to see your shifts that day." }));
+    const partialStart = h("input", { type: "time", step: 600 }); // optional: start coverage partway through the shift
     const partial = h("input", { type: "time", step: 600 }); // 10-minute steps: shifts end at :20 and :50
     const reason = h("input", { type: "text", maxlength: 200, placeholder: "e.g. midterm review session (optional)" });
     const out = h("div");
@@ -131,13 +132,23 @@
       const wd = weekdayOf(date.value);
       const day = mine.filter((s) => s.weekday === wd);
       if (!day.length) { pick.append(h("p", { class: "meta", text: `You don't have a shift on ${DAYS[wd]}s. You can still submit; ShiftMatch will tell you what's wrong.` })); return; }
-      day.forEach((s, i) => pick.append(h("label", {}, h("input", { type: "radio", name: "shift", value: s.start_time.slice(0, 5), checked: i === 0 }), `${t12(s.start_time)}–${t12(s.end_time)}`)));
+      day.forEach((s, i) => pick.append(h("label", {}, h("input", { type: "radio", name: "shift", value: s.start_time.slice(0, 5), "data-end": s.end_time.slice(0, 5), checked: i === 0 }), `${t12(s.start_time)}–${t12(s.end_time)}`)));
     });
     const form = h("form", { class: "card", onsubmit: async (e) => {
       e.preventDefault(); clear(out);
       const chosen = pick.querySelector("input[name=shift]:checked");
+      const from = partialStart.value || (chosen ? chosen.value : "");
+      if ((partialStart.value || partial.value) && !(partialStart.value && partial.value)) {
+        out.append(notice("warn", "Add both times", ["For partial coverage, enter both the start time and the end time. Leave both blank to cover the whole shift."])); return;
+      }
+      if (chosen && partialStart.value && partial.value) {
+        const shiftEnd = chosen.getAttribute("data-end");
+        const to = partial.value;
+        if (from < chosen.value || from >= shiftEnd) { out.append(notice("warn", "Check the start time", [`The start time must be during the shift you picked (${t12(chosen.value)}–${t12(shiftEnd)}).`])); return; }
+        if (to <= from) { out.append(notice("warn", "Check the end time", ["The end time must be after the start time."])); return; }
+      }
       spinnerBtn(btn, "Checking who's free…");
-      const res = await callAgent({ action: "request", shift_date: date.value || undefined, start_time: chosen ? chosen.value : undefined, end_time: partial.value || undefined, reason: reason.value.trim() });
+      const res = await callAgent({ action: "request", shift_date: date.value || undefined, start_time: from || undefined, end_time: partial.value || undefined, reason: reason.value.trim() });
       btn.disabled = false; btn.textContent = "Find coverage";
       if (res.ok && res.status === "recommended" && res.request_id) {
         state.review = { request_id: res.request_id, ...res }; go("review"); return;
@@ -148,7 +159,8 @@
     } },
       h("label", { class: "field" }, "Date", date),
       h("div", { class: "field" }, h("strong", { text: "Which shift?" }), pick),
-      h("label", { class: "field" }, "Only part of the shift? End time", h("span", { class: "hint", text: "Leave blank to cover the whole shift." }), partial),
+      h("div", { class: "field" }, h("strong", { text: "Only part of the shift?" }), h("span", { class: "hint", text: "Leave both blank to cover the whole shift. If you only need part of it, enter the start and end of the time you need covered." }),
+        h("div", { class: "row" }, h("label", {}, "Start time", partialStart), h("label", {}, "End time", partial))),
       h("label", { class: "field" }, "Reason (optional)", h("span", { class: "hint", text: "A few words coworkers will see in the email." }), reason),
       btn, out);
     app.append(form);
