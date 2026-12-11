@@ -180,7 +180,8 @@ input[type=checkbox] { accent-color: var(--navy); }
 /* ---------------------------------------------------------------- recommendations */
 .rec { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: var(--s3) 0; border-top: 1px solid var(--line); cursor: pointer; }
 .rec:first-of-type { border-top: 0; }
-.rec input { width: 22px; height: 22px; margin-top: 2px; }
+.rec input[type=checkbox] { width: 22px; height: 22px; margin-top: 2px; }
+.rec .removal input { width: 100%; }
 .rec .name { font-weight: 700; }
 .rec .why { color: var(--ink-2); font-size: 15px; grid-column: 2; }
 .rec .removal { grid-column: 2; }
@@ -246,3 +247,7 @@ th { color: var(--muted); font-weight: 700; font-size: 12px; text-transform: upp
   .topbar .who { font-size: 13px; }
   .actions .btn { flex-basis: 100%; }
 }
+
+/* Shifts to cover */
+.offer-msg { margin: 8px 0 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--radius-sm); white-space: pre-wrap; }
+.list-item.focus { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }

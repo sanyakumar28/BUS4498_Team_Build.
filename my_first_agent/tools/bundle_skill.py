@@ -18,7 +18,7 @@ OUT = ROOT / "supabase" / "functions" / "agent" / "skill_bundle.ts"
 files = {
     "SKILL_MD": SKILL / "SKILL.md",
     "RANKING_RULES_MD": SKILL / "references" / "ranking-rules.md",
-    "EMAIL_TEMPLATE_MD": SKILL / "assets" / "coverage-email-template.md",
+    "MESSAGE_TEMPLATE_MD": SKILL / "assets" / "coverage-message-template.md",
 }
 texts = {k: p.read_text() for k, p in files.items()}
 version = hashlib.sha256("".join(texts.values()).encode()).hexdigest()[:12]

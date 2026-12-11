@@ -11,7 +11,7 @@
 
   const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   const PRICES = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10] }; // $ per 1M tokens in/out
-  const state = { me: null, view: "request", review: null };
+  const state = { me: null, view: "request", review: null, focus: null, draftPrefill: null, draftId: null };
 
   // ---------------------------------------------------------------- tiny helpers
   function h(tag, attrs = {}, ...kids) {
@@ -40,7 +40,7 @@
   function prettyDate(date) { const d = new Date(`${date}T12:00:00Z`); return `${DAYS[weekdayOf(date)].slice(0, 3)}, ${d.toLocaleString("en-US", { month: "short", timeZone: "UTC" })} ${d.getUTCDate()}`; }
   function todayLA() { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()); }
   const STATUS = {
-    recommended: ["Waiting for your approval", "gold"], sent: ["Email sent", "ok"], cancelled: ["Cancelled", ""],
+    recommended: ["Waiting for your approval", "gold"], sent: ["Sent to coworkers", "ok"], covered: ["Covered", "ok"], declined: ["Everyone declined", "warn"], cancelled: ["Cancelled", ""],
     returned: ["Returned", "bad"], no_eligible: ["No one eligible", "warn"], needs_info: ["Needs info", "warn"], failed: ["Send failed", "bad"],
   };
   const pill = (status) => { const [t, c] = STATUS[status] || [status, ""]; return h("span", { class: `pill ${c}`, text: t }); };
@@ -72,19 +72,29 @@
     state.me = data[0];
     whoEl.hidden = false; signoutBtn.hidden = false;
     whoEl.textContent = `${state.me.first_name}${state.me.is_lead ? " · Lead" : ""}`;
+    // A link from a notification email (#open-<request id>) opens that request on Shifts to cover.
+    const link = /^#open-([0-9a-f-]{36})$/i.exec(location.hash);
+    if (link) { state.view = "open"; state.focus = link[1]; history.replaceState(null, "", location.pathname + location.search); }
     renderTabs(); go(state.view);
   }
   signoutBtn.addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
 
   function renderTabs() {
     clear(tabsEl); tabsEl.hidden = false;
-    const tabs = [["request", "Request coverage"], ["mine", "My requests"], ["availability", "My availability"], ["team", "Team schedule"]];
+    const tabs = [["request", "Request coverage"], ["mine", "My requests"], ["open", "Shifts to cover"], ["availability", "My availability"], ["team", "Team schedule"]];
     if (state.me.is_lead) tabs.push(["schedule", "Build schedule"], ["lead", "Lead dashboard"], ["notes", "Notes"], ["settings", "Settings"]);
-    for (const [id, label] of tabs) tabsEl.append(h("button", { "aria-current": state.view === id ? "page" : null, onclick: () => go(id) }, label));
+    for (const [id, label] of tabs) {
+      const btn = h("button", { "aria-current": state.view === id ? "page" : null, onclick: () => go(id) }, label);
+      tabsEl.append(btn);
+      if (id === "open") sb.rpc("my_coverage_offers").then(({ data }) => {
+        const n = (data || []).filter((o) => o.offer_status === "pending" && o.request_status === "sent").length;
+        if (n) btn.textContent = `${label} (${n})`;
+      });
+    }
   }
   function go(view) {
     state.view = view; renderTabs(); clear(app);
-    ({ request: renderRequest, mine: renderMine, lead: renderLead, notes: renderNotes, settings: renderSettings, review: renderReview, schedule: renderSchedule, availability: renderAvailability, team: renderTeam }[view] || renderRequest)();
+    ({ request: renderRequest, mine: renderMine, lead: renderLead, notes: renderNotes, settings: renderSettings, review: renderReview, open: renderOpen, schedule: renderSchedule, availability: renderAvailability, team: renderTeam }[view] || renderRequest)();
     window.scrollTo(0, 0);
   }
 
@@ -112,7 +122,8 @@
 
   // ---------------------------------------------------------------- request coverage (T5 -> T6)
   async function renderRequest() {
-    app.append(h("h1", { text: "Request coverage" }), h("p", { class: "sub", text: "Pick the date and your shift. ShiftMatch checks who is free and drafts an email. Nothing is sent until you approve it." }));
+    const pre = state.draftPrefill; state.draftPrefill = null; state.draftId = pre ? pre.id : null;
+    app.append(h("h1", { text: "Request coverage" }), h("p", { class: "sub", text: "Pick the date and your shift. ShiftMatch checks who is free and writes a short request message. Nothing is sent until you approve it." }));
     const { data: shifts } = await sb.from("shifts").select("weekday, start_time, end_time").eq("advisor_id", state.me.id).order("weekday").order("start_time");
     const mine = shifts || [];
     app.append(h("div", { class: "card" }, h("h2", { text: "Your weekly shifts" }),
@@ -126,6 +137,15 @@
     const reason = h("input", { type: "text", maxlength: 200, placeholder: "e.g. midterm review session (optional)" });
     const out = h("div");
     const btn = h("button", { class: "btn primary", type: "submit", text: "Find coverage" });
+    const saveDraft = h("button", { class: "btn", type: "button", text: "Save draft" });
+    saveDraft.addEventListener("click", async () => {
+      if (!date.value && !reason.value.trim()) { toast("Add a date or a reason first."); return; }
+      const chosen = pick.querySelector("input[name=shift]:checked");
+      const row = { advisor_id: state.me.id, shift_date: date.value || null, shift_start: chosen ? chosen.value : null, part_start: partialStart.value || null, part_end: partial.value || null, reason: reason.value.trim() || null, updated_at: new Date().toISOString() };
+      const { error } = await (state.draftId ? sb.from("coverage_drafts").update(row).eq("id", state.draftId) : sb.from("coverage_drafts").insert(row));
+      if (error) { toast(`Couldn't save the draft: ${error.message}`); return; }
+      state.draftId = null; toast("Draft saved. Find it under My requests."); go("mine");
+    });
     date.addEventListener("change", () => {
       clear(pick);
       if (!date.value) return;
@@ -151,6 +171,7 @@
       const res = await callAgent({ action: "request", shift_date: date.value || undefined, start_time: from || undefined, end_time: partial.value || undefined, reason: reason.value.trim() });
       btn.disabled = false; btn.textContent = "Find coverage";
       if (res.ok && res.status === "recommended" && res.request_id) {
+        if (state.draftId) { await sb.from("coverage_drafts").delete().eq("id", state.draftId); state.draftId = null; }
         state.review = { request_id: res.request_id, ...res }; go("review"); return;
       }
       const kind = res.status === "no_eligible" || res.status === "needs_info" || res.status === "limit" ? "warn" : "bad";
@@ -161,9 +182,16 @@
       h("div", { class: "field" }, h("strong", { text: "Which shift?" }), pick),
       h("div", { class: "field" }, h("strong", { text: "Only part of the shift?" }), h("span", { class: "hint", text: "Leave both blank to cover the whole shift. If you only need part of it, enter the start and end of the time you need covered." }),
         h("div", { class: "row" }, h("label", {}, "Start time", partialStart), h("label", {}, "End time", partial))),
-      h("label", { class: "field" }, "Reason (optional)", h("span", { class: "hint", text: "A few words coworkers will see in the email." }), reason),
-      btn, out);
+      h("label", { class: "field" }, "Reason (optional)", h("span", { class: "hint", text: "A few words coworkers will see in the request." }), reason),
+      h("div", { class: "actions" }, btn, saveDraft), out);
     app.append(form);
+    if (pre) {
+      if (pre.shift_date) { date.value = pre.shift_date; date.dispatchEvent(new Event("change")); }
+      if (pre.shift_start) { const radio = pick.querySelector(`input[name=shift][value="${pre.shift_start.slice(0, 5)}"]`); if (radio) radio.checked = true; }
+      if (pre.part_start) partialStart.value = pre.part_start.slice(0, 5);
+      if (pre.part_end) partial.value = pre.part_end.slice(0, 5);
+      if (pre.reason) reason.value = pre.reason;
+    }
   }
 
   function checkedList(items) {
@@ -176,7 +204,7 @@
     if (!r) { toast("Couldn't load that request."); return; }
     state.review = {
       request_id: r.id, shift: { date: r.shift_date, label: `${prettyDate(r.shift_date)}, ${t12(r.start_time)}–${t12(r.end_time)}` },
-      recommendations: r.recommendations, draft: { subject: r.draft_subject, body: r.draft_body, recipients: (r.recommendations || []).slice(0, 3).map((x) => x.advisor_id) },
+      recommendations: r.recommendations, draft: { body: r.draft_body, recipients: (r.recommendations || []).slice(0, 3).map((x) => x.advisor_id) },
       flags: r.flags, looked_at: r.looked_at, reasons: [r.status_reason], eligible_count: r.eligible_count, model: r.model,
     };
     go("review");
@@ -185,7 +213,7 @@
   function renderReview() {
     const rv = state.review;
     if (!rv) return go("request");
-    app.append(h("h1", { text: "Review before sending" }), h("p", { class: "sub", text: `${rv.shift.label}. Choose who gets the email and edit the text. Nothing is sent until you click Approve & send.` }));
+    app.append(h("h1", { text: "Review before sending" }), h("p", { class: "sub", text: `${rv.shift.label}. Choose who gets the request and edit the message. Nothing is sent until you click Send request.` }));
     if (rv.flags?.length) app.append(notice("warn", "ShiftMatch flagged", rv.flags));
 
     const recCard = h("div", { class: "card" }, h("h2", { text: `Who could cover (${rv.eligible_count ?? rv.recommendations.length} free)` }),
@@ -203,42 +231,42 @@
     if (rv.looked_at?.length) recCard.append(checkedList(rv.looked_at));
     app.append(recCard);
 
-    const subject = h("input", { type: "text", value: rv.draft.subject.replace(/^DRAFT FOR REVIEW:?\s*/i, "") });
     const body = h("textarea", {}); body.value = rv.draft.body.replace(/^DRAFT FOR REVIEW\s*/i, "");
     const instr = h("input", { type: "text", maxlength: 200, placeholder: "e.g. shorter, and offer to swap my Tuesday shift" });
     const redraftBtn = h("button", { class: "btn small", type: "button", text: "Rewrite with ShiftMatch" });
     redraftBtn.addEventListener("click", async () => {
       if (!instr.value.trim()) { toast("Type what to change first."); return; }
       spinnerBtn(redraftBtn, "Rewriting…");
-      const res = await callAgent({ action: "redraft", request_id: rv.request_id, instruction: instr.value.trim(), recipients: checks.filter((c) => c.cb.checked).map((c) => c.r.advisor_id), subject: subject.value, body: body.value });
+      const res = await callAgent({ action: "redraft", request_id: rv.request_id, instruction: instr.value.trim(), recipients: checks.filter((c) => c.cb.checked).map((c) => c.r.advisor_id), body: body.value });
       redraftBtn.disabled = false; redraftBtn.textContent = "Rewrite with ShiftMatch";
-      if (res.ok && res.draft) { subject.value = res.draft.subject; body.value = res.draft.body; instr.value = ""; toast("Draft rewritten. Review it before sending."); if (res.flags?.length) toast(res.flags.join(" ")); }
+      if (res.ok && res.draft) { body.value = res.draft.body; instr.value = ""; toast("Draft rewritten. Review it before sending."); if (res.flags?.length) toast(res.flags.join(" ")); }
       else toast((res.reasons || ["Couldn't rewrite."]).join(" "));
     });
-    app.append(h("div", { class: "card" }, h("h2", { text: "Email (from ShiftMatch, replies go to you)" }),
-      h("label", { class: "field" }, "Subject", subject), h("label", { class: "field" }, "Message", body),
+    app.append(h("div", { class: "card" }, h("h2", { text: "Request message" }),
+      h("p", { class: "meta", text: "Each coworker you choose sees this in ShiftMatch, on their Shifts to cover tab, and can accept or decline. They also get a short email with a link." }),
+      h("label", { class: "field" }, "Message", body),
       h("label", { class: "field" }, "Ask ShiftMatch to change it", instr), redraftBtn));
 
     const out = h("div");
-    const approve = h("button", { class: "btn primary", type: "button", text: "Approve & send" });
+    const approve = h("button", { class: "btn primary", type: "button", text: "Send request" });
     const cancel = h("button", { class: "btn", type: "button", text: "Cancel, send nothing" });
     approve.addEventListener("click", async () => {
       const recipients = checks.filter((c) => c.cb.checked).map((c) => c.r.advisor_id);
       if (!recipients.length) { toast("Choose at least one coworker."); return; }
-      if (!subject.value.trim() || !body.value.trim()) { toast("Subject and message can't be empty."); return; }
+      if (!body.value.trim()) { toast("The message can't be empty."); return; }
       const names = checks.filter((c) => c.cb.checked).map((c) => c.r.first_name).join(", ");
       // Two-tap confirm inside the page (pop-up dialogs are unreliable on phones and in some browsers).
       if (approve.dataset.armed !== names) {
         approve.dataset.armed = names; approve.textContent = `Tap again to send to ${names}`;
-        clearTimeout(approve._t); approve._t = setTimeout(() => { delete approve.dataset.armed; approve.textContent = "Approve & send"; }, 8000);
+        clearTimeout(approve._t); approve._t = setTimeout(() => { delete approve.dataset.armed; approve.textContent = "Send request"; }, 8000);
         return;
       }
       delete approve.dataset.armed; clearTimeout(approve._t);
       spinnerBtn(approve, "Sending…"); cancel.disabled = true; clear(out);
       const removed = checks.filter((c) => c.wasDrafted && !c.cb.checked && c.why.value.trim()).map((c) => ({ advisor_id: c.r.advisor_id, reason: c.why.value.trim() }));
-      const res = await callAgent({ action: "approve", request_id: rv.request_id, recipients, subject: subject.value.trim(), body: body.value.trim(), removed });
-      if (res.ok && res.status === "sent") { state.review = null; toast("Sent! Replies will come to your inbox."); go("mine"); return; }
-      approve.disabled = false; approve.textContent = "Approve & send"; cancel.disabled = false;
+      const res = await callAgent({ action: "approve", request_id: rv.request_id, recipients, body: body.value.trim(), removed });
+      if (res.ok && res.status === "sent") { state.review = null; toast("Request sent! Coworkers can accept or decline in ShiftMatch."); go("mine"); return; }
+      approve.disabled = false; approve.textContent = "Send request"; cancel.disabled = false;
       out.append(notice("bad", "Not sent", res.reasons || []));
       if (res.manual) out.append(h("div", { class: "notice info" }, h("strong", { text: "Send it yourself:" }), h("p", { text: `To: ${res.manual.to.join(", ")}` })));
     });
@@ -254,25 +282,110 @@
     app.append(h("div", { class: "card" }, h("div", { class: "actions" }, approve, cancel), out));
   }
 
+  // ---------------------------------------------------------------- shifts to cover: requests sent to me (accept or decline)
+  function nowMinLA() {
+    const [hh, mm] = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()).split(":").map(Number);
+    return hh * 60 + mm;
+  }
+  async function renderOpen() {
+    app.append(h("h1", { text: "Shifts to cover" }), h("p", { class: "sub", text: "Coworkers who can't work a shift have asked you to cover it. Accept to take the shift, or decline. Nothing changes until you choose." }));
+    const wrap = h("div", { class: "card" }, h("p", { class: "meta", text: "Loading…" }));
+    app.append(wrap);
+    const { data, error } = await sb.rpc("my_coverage_offers");
+    clear(wrap);
+    if (error) { wrap.append(notice("bad", "Couldn't load your requests", [error.message])); return; }
+    const focus = state.focus; state.focus = null;
+    const today = todayLA(), nowMin = nowMinLA();
+    const view = (data || []).map((o) => {
+      const past = o.shift_date < today || (o.shift_date === today && toMin(o.start_time) <= nowMin);
+      return { o, past, actionable: o.offer_status === "pending" && o.request_status === "sent" && !past };
+    }).sort((a, b) => Number(b.actionable) - Number(a.actionable));
+    if (!view.length) { wrap.append(h("p", { class: "meta", text: "No one has asked you to cover a shift yet. When someone does, it appears here and you get an email with a link." })); return; }
+    if (focus && !view.some((v) => v.o.request_id === focus)) wrap.append(notice("warn", "That request isn't available to you", ["It may have been sent to someone else or no longer exists."]));
+    for (const { o, past, actionable } of view) {
+      const label = `${prettyDate(o.shift_date)}, ${t12(o.start_time)}–${t12(o.end_time)}`;
+      let pillEl;
+      if (actionable) pillEl = h("span", { class: "pill gold", text: "Waiting for you" });
+      else if (o.offer_status === "accepted") pillEl = h("span", { class: "pill ok", text: "You're covering this" });
+      else if (o.offer_status === "declined") pillEl = h("span", { class: "pill", text: "You declined" });
+      else if (o.request_status === "covered") pillEl = h("span", { class: "pill", text: `Covered by ${o.covered_by_first_name || "a coworker"}` });
+      else if (o.request_status === "cancelled") pillEl = h("span", { class: "pill", text: "Withdrawn" });
+      else pillEl = h("span", { class: "pill", text: past ? "Expired" : "Closed" });
+      const item = h("div", { class: `list-item${o.request_id === focus ? " focus" : ""}` },
+        h("div", { class: "row" }, h("strong", { class: "grow", text: `${o.requester_first_name} needs coverage` }), pillEl),
+        h("div", { class: "meta", text: label }),
+        o.message ? h("p", { class: "offer-msg", text: o.message }) : null);
+      if (actionable) {
+        const accept = h("button", { class: "btn small primary", type: "button", text: "I can cover this" });
+        const decline = h("button", { class: "btn small", type: "button", text: "Decline" });
+        const out = h("div");
+        const send = async (response, btn, doing) => {
+          clear(out); accept.disabled = true; decline.disabled = true; spinnerBtn(btn, doing);
+          const res = await callAgent({ action: "respond", request_id: o.request_id, response });
+          if (res.ok && (res.status === "accepted" || res.status === "declined")) { toast((res.reasons || []).join(" ")); go("open"); return; }
+          out.append(notice("bad", "Couldn't save your answer", res.reasons || []));
+          setTimeout(() => go("open"), 2500);
+        };
+        accept.addEventListener("click", () => {
+          // two-tap confirm inside the page: accepting means you are working that shift
+          if (accept.dataset.armed !== "1") {
+            accept.dataset.armed = "1"; accept.textContent = `Tap again to take ${label}`;
+            setTimeout(() => { delete accept.dataset.armed; accept.textContent = "I can cover this"; }, 8000); return;
+          }
+          send("accept", accept, "Saving…");
+        });
+        decline.addEventListener("click", () => send("decline", decline, "Saving…"));
+        item.append(h("div", { class: "actions" }, accept, decline), out);
+      }
+      wrap.append(item);
+      if (o.request_id === focus) setTimeout(() => item.scrollIntoView({ block: "center" }), 50);
+    }
+  }
+
   // ---------------------------------------------------------------- my requests (memory across sessions)
   async function renderMine() {
-    app.append(h("h1", { text: "My requests" }), h("p", { class: "sub", text: "Record who covered. ShiftMatch remembers it and spreads future requests around." }));
+    app.append(h("h1", { text: "My requests" }), h("p", { class: "sub", text: "Requests you've sent, who has answered, and your saved drafts. ShiftMatch remembers who covered and spreads future requests around." }));
     const card = h("div", { class: "card" }, h("p", { class: "meta", text: "Loading…" }));
     app.append(card);
-    const [{ data: reqs }, { data: msgs }, { data: people }] = await Promise.all([
+    const [{ data: reqs }, { data: offers }, { data: people }] = await Promise.all([
       sb.from("coverage_requests").select("*").eq("requester_id", state.me.id).order("created_at", { ascending: false }).limit(30),
-      sb.from("coverage_messages").select("request_id, recipients, status, sent_at"),
+      sb.from("coverage_offers").select("request_id, advisor_id, status"),
       sb.from("advisors").select("id, first_name").eq("active", true).order("first_name"),
     ]);
     clear(card);
+    const { data: drafts } = await sb.from("coverage_drafts").select("*").eq("advisor_id", state.me.id).order("updated_at", { ascending: false });
+    if (drafts?.length) {
+      const dc = h("div", { class: "card" }, h("h2", { text: "Saved drafts" }), h("p", { class: "meta", text: "Not sent yet. ShiftMatch checks nothing until you press Find coverage." }));
+      for (const d of drafts) {
+        const label = d.shift_date ? `${prettyDate(d.shift_date)}${d.shift_start ? `, ${t12(d.shift_start)}` : ""}${d.part_start && d.part_end ? ` (only ${t12(d.part_start)}–${t12(d.part_end)})` : ""}` : "No date yet";
+        dc.append(h("div", { class: "list-item" }, h("div", { class: "row" }, h("strong", { class: "grow", text: label }), h("span", { class: "pill", text: "Draft" })),
+          d.reason ? h("div", { class: "meta", text: d.reason }) : null,
+          h("div", { class: "actions" },
+            h("button", { class: "btn small primary", onclick: () => { state.draftPrefill = d; go("request"); }, text: "Continue" }),
+            h("button", { class: "btn small", onclick: async () => { await sb.from("coverage_drafts").delete().eq("id", d.id); go("mine"); }, text: "Delete" }))));
+      }
+      card.before(dc);
+    }
     if (!reqs?.length) { card.append(h("p", { class: "meta", text: "No requests yet." })); return; }
-    const msgBy = new Map((msgs || []).map((m) => [m.request_id, m]));
     const nameOf = new Map((people || []).map((p) => [p.id, p.first_name]));
+    const OFFER_WORD = { pending: "waiting", accepted: "accepted", declined: "declined", closed: "closed" };
+    const offersBy = new Map();
+    for (const o of offers || []) offersBy.set(o.request_id, [...(offersBy.get(o.request_id) || []), o]);
     for (const r of reqs) {
-      const m = msgBy.get(r.id);
+      const offerLine = (offersBy.get(r.id) || []).map((o) => `${nameOf.get(o.advisor_id) || "?"}: ${OFFER_WORD[o.status] || o.status}`).join(" · ");
       const item = h("div", { class: "list-item" },
         h("div", { class: "row" }, h("strong", { class: "grow", text: `${prettyDate(r.shift_date)}, ${t12(r.start_time)}–${t12(r.end_time)}` }), pill(r.status)),
-        h("div", { class: "meta", text: m ? `Emailed ${m.recipients.map((x) => x.first_name).join(", ")}` : (r.status_reason || "") }));
+        h("div", { class: "meta", text: offerLine ? `Asked: ${offerLine}` : (r.status_reason || "") }));
+      if (r.status === "covered") item.append(h("div", { class: "meta", text: `Covered by ${nameOf.get(r.covered_by) || "a coworker"}` }));
+      if (r.status === "sent") {
+        const withdraw = h("button", { class: "btn small", text: "Withdraw request" });
+        withdraw.addEventListener("click", async () => {
+          if (withdraw.dataset.armed !== "1") { withdraw.dataset.armed = "1"; withdraw.textContent = "Tap again to withdraw"; setTimeout(() => { delete withdraw.dataset.armed; withdraw.textContent = "Withdraw request"; }, 8000); return; }
+          const res = await callAgent({ action: "cancel", request_id: r.id });
+          toast((res.reasons || []).join(" ")); if (res.ok) go("mine");
+        });
+        item.append(h("div", { class: "actions" }, withdraw));
+      }
       if (r.status === "recommended") item.append(h("div", { class: "actions" }, h("button", { class: "btn small primary", onclick: () => openReview(r.id), text: "Review & send" })));
       if (["sent", "recommended"].includes(r.status)) {
         if (r.covered_recorded_at) item.append(h("div", { class: "meta", text: r.covered_by ? `Covered by ${nameOf.get(r.covered_by) || "a coworker"}` : "Recorded: no one covered" }));
@@ -340,8 +453,8 @@
         h("td", { text: nameOf.get(m.approved_by) || "?" }),
         h("td", {}, h("span", { class: `pill ${m.status === "sent" ? "ok" : m.status === "failed" ? "bad" : ""}`, text: m.status })),
         h("td", { class: "meta", text: m.gmail_message_id ? m.gmail_message_id.slice(1, 13) + "…" : "—" })))));
-    app.append(h("div", { class: "card" }, h("h2", { text: "Emails sent (via Gmail)" }),
-      h("p", { class: "meta", text: "Each row is one email Gmail accepted after a requester approved it. A request can never have two." }),
+    app.append(h("div", { class: "card" }, h("h2", { text: "Notification emails sent (via Gmail)" }),
+      h("p", { class: "meta", text: "Each row is one request a requester approved. Gmail emailed each coworker a short notification with a link to the request in ShiftMatch. A request can never be sent twice." }),
       (msgs || []).length ? h("div", { class: "table-wrap" }, mtbl) : h("p", { class: "meta", text: "None yet." })));
 
     const lessonCard = h("div", { class: "card" }, h("h2", { text: "Lessons ShiftMatch learned" }), h("p", { class: "meta", text: "Learned only from people's decisions (like removing someone with a reason). A lesson can add caution, never approve anything. Switch any off." }));
