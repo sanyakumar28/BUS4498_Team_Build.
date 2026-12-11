@@ -789,29 +789,49 @@
       td.style.cssText = `text-align:center;cursor:pointer;user-select:none;${STATE[mode].style}`; td.textContent = STATE[mode].label;
     };
     document.addEventListener("pointerup", () => (painting = false), { once: false });
-    const minH = h("input", { type: "number", min: 0, max: 40, step: 0.5, value: sub?.preferred_min ?? "" });
-    const maxH = h("input", { type: "number", min: 1, max: 40, step: 0.5, value: sub?.preferred_max ?? "" });
+    const MIN_HOURS = 15, MAX_HOURS = 20; // house rule: every Peer Advisor works 15-20 hours a week
+    const minH = h("input", { type: "number", min: MIN_HOURS, max: MAX_HOURS, step: 0.5, value: sub?.preferred_min ?? "" });
+    const maxH = h("input", { type: "number", min: MIN_HOURS, max: MAX_HOURS, step: 0.5, value: sub?.preferred_max ?? "" });
     const note = h("textarea", { maxlength: 1000, placeholder: "e.g. Not available 12/17 (dentist). Prefer mornings. No Fridays if possible." });
     note.value = sub?.note ?? ""; note.style.minHeight = "90px";
     const out = h("div");
     const save = async (submit) => {
       if (!open) return toast("Availability is closed.");
       const lo = minH.value === "" ? null : Number(minH.value), hi = maxH.value === "" ? null : Number(maxH.value);
-      if (submit && !hi) return toast("Add the most hours you can work per week.");
+      if (submit && (lo == null || hi == null)) return toast("Enter both the fewest and the most hours per week (15 to 20).");
+      if ((lo != null && (lo < MIN_HOURS || lo > MAX_HOURS)) || (hi != null && (hi < MIN_HOURS || hi > MAX_HOURS))) return toast(`Hours per week must be between ${MIN_HOURS} and ${MAX_HOURS}.`);
       if (lo != null && hi != null && lo > hi) return toast("Minimum hours can't be more than maximum.");
       const gridOut = [...cells.entries()].map(([k, v]) => { const [d, b] = k.split("|"); return { weekday: Number(d), block_start: b, status: v.status, label: v.label || "" }; });
       const row = { advisor_id: state.me.id, term, grid: gridOut, preferred_min: lo, preferred_max: hi, note: note.value.trim().slice(0, 1000),
         status: submit ? "submitted" : (sub?.status === "submitted" ? "submitted" : "in_progress"), updated_at: new Date().toISOString(),
         ...(submit ? { submitted_at: new Date().toISOString() } : {}) };
-      const { error } = await sb.from("availability_submissions").upsert(row, { onConflict: "advisor_id,term" });
+      // Insert the first time, update after that. (An upsert also tries to rewrite advisor_id and term,
+      // which advisors aren't allowed to change, so the database refuses it.)
+      const { advisor_id: _a, term: _t, ...changes } = row;
+      const update = () => sb.from("availability_submissions").update(changes).eq("advisor_id", state.me.id).eq("term", term);
+      let { error } = await (sub ? update() : sb.from("availability_submissions").insert(row));
+      if (error && error.code === "23505") ({ error } = await update()); // a row already existed after all
       clear(out);
       if (error) { out.append(notice("bad", "Not saved", [error.message])); return; }
       toast(submit ? "Submitted! The lead can now include you in the schedule." : "Saved. Remember to press Submit.");
       go("availability");
     };
+    const clearBtn = h("button", { class: "btn", type: "button", text: "Clear & start over" });
+    clearBtn.addEventListener("click", async () => {
+      // two-tap confirm: this wipes the saved grid, hours and note
+      if (clearBtn.dataset.armed !== "1") {
+        clearBtn.dataset.armed = "1"; clearBtn.textContent = "Tap again to clear everything";
+        setTimeout(() => { delete clearBtn.dataset.armed; clearBtn.textContent = "Clear & start over"; }, 8000); return;
+      }
+      if (sub) {
+        const { error } = await sb.from("availability_submissions").delete().eq("advisor_id", state.me.id).eq("term", term);
+        if (error) { clear(out); out.append(notice("bad", "Not cleared", [error.message])); return; }
+      }
+      toast("Cleared. Your availability, hours and notes are blank again."); go("availability");
+    });
     const actions = open ? h("div", { class: "actions" },
       h("button", { class: "btn primary", onclick: () => save(true), text: sub?.status === "submitted" ? "Submit changes" : "Submit availability" }),
-      h("button", { class: "btn", onclick: () => save(false), text: "Save without submitting" })) : null;
+      h("button", { class: "btn", onclick: () => save(false), text: "Save without submitting" }), clearBtn) : null;
     const copy = open && !sub && (mine || []).length ? h("button", { class: "btn small", text: "Start from my current availability" }) : null;
     if (copy) copy.addEventListener("click", () => { load(mine, "live"); for (const b of [480, 510]) cells.set(`2|${m2t(b)}`, { status: "busy", label: "STAFF" });
       toast("Copied. Adjust anything that changed, then Submit."); rerenderGrid(); });
@@ -836,6 +856,7 @@
       h("div", { class: "row", style: "margin-bottom:10px" }, modeBtns, copy),
       h("p", { class: "meta", text: "Tuesday 8:00–8:50 is the all-staff meeting. The office is open 8:50–5:00 (Friday until 3:00)." }), gridSlot));
     app.append(h("div", { class: "card" }, h("h2", { text: "Hours and notes" }),
+      h("p", { class: "meta", text: "Every Peer Advisor works 15 to 20 hours a week. Enter both numbers, within that range." }),
       h("div", { class: "row" }, h("label", { class: "field grow" }, "Fewest hours per week", minH), h("label", { class: "field grow" }, "Most hours per week", maxH)),
       h("label", { class: "field" }, "Notes for the lead", h("span", { class: "hint", text: "Dates you can't work, days you'd rather avoid, anything else. ShiftMatch's AI reads this; the lead sees anything unclear." }), note),
       actions, out));
