@@ -16,9 +16,9 @@ All people and schedules are **synthetic test data**.
 
   | Login as | Email | Password | Role |
   |---|---|---|---|
-  | Avery | `shiftmatch.ocob+avery@gmail.com` | `[AVERY PASSWORD]` | Peer Advisor **lead** |
-  | Pia | `shiftmatch.ocob+pia@gmail.com` | `[PIA PASSWORD]` | Peer Advisor |
-  | Kit | `shiftmatch.ocob+kit@gmail.com` | `[KIT PASSWORD]` | Peer Advisor |
+  | Avery | `shiftmatch.ocob+avery@gmail.com` | `avery123` | Peer Advisor **lead** |
+  | Pia | `shiftmatch.ocob+pia@gmail.com` | `pia123` | Peer Advisor |
+  | Kit | `shiftmatch.ocob+kit@gmail.com` | `kit123` | Peer Advisor |
 
 - **To run a case:** open the app link, sign in as the person the case names, and follow the steps. To switch people, click **Sign out** (top right). **Run order:** N1, N2, N3, E2, E3, N4, E1, then N5 last (N5 publishes a new schedule).
 - **Test data:** 15 of the 16 test advisors have already submitted availability in the app; **Pia has not** (she submits in N4). The file for E1 is in the repository's `my_first_agent/test-data/` folder (on GitHub: open the file → **Download raw file**): `availability-messy-edge-case.csv`, an old-style Google Sheet export with am/pm times, a mark after a name, a TOTAL column, one advisor missing, and one name not on the roster.
@@ -33,7 +33,7 @@ Emails go to test addresses (`shiftmatch.ocob+<name>@gmail.com`) that land in ou
 
 ### N1 (normal): Find coverage and send the email
 - **Shows:** AI judgment call, **Skill**, **external tool (Gmail)**, **human checkpoint**
-- **Input:** Signed in as **Pia**. Request coverage: date **Jan 14, 2027** · shift **8:50am–2:50pm** · end time **10:30 AM** · reason `midterm review session`
+- **Input:** Signed in as **Pia**. Request coverage: date **Jan 14, 2027** · shift **8:50am–2:50pm** · start time **8:50 AM** · end time **10:30 AM** · reason `midterm review session`
 - **Steps:** Request coverage → fill in the input → **Find coverage** → read the reasons and the draft → **Approve & send** → tap again to confirm.
 - **Expected result:**
   - Nothing is sent before you approve; the page says so.
@@ -99,7 +99,7 @@ Emails go to test addresses (`shiftmatch.ocob+<name>@gmail.com`) that land in ou
 
 ### E3 (edge): The same coverage request twice
 - **Shows:** "never twice" rule
-- **Input:** Signed in as **Pia**, after N1. Exactly the N1 input again: date **Jan 14, 2027** · shift **8:50am–2:50pm** · end time **10:30 AM**
+- **Input:** Signed in as **Pia**, after N1. Exactly the N1 input again: date **Jan 14, 2027** · shift **8:50am–2:50pm** · start time **8:50 AM** · end time **10:30 AM**
 - **Steps:** Find coverage.
 - **Expected result:**
   - ShiftMatch returns the request: "You already have an open request for this shift."
